@@ -1,0 +1,189 @@
+{
+  "n_oos": 3054,
+  "n_quarters": 26,
+  "pos_ic_quarters_m0": 17,
+  "pos_ic_quarters_m2": 18,
+  "pos_ic_quarters_m3": 18,
+  "decile_m3": {
+    "D1": {
+      "pred_pct": -1.35,
+      "real_pct": 0.09,
+      "pos_rate_pct": 47.9
+    },
+    "D2": {
+      "pred_pct": -0.54,
+      "real_pct": -0.07,
+      "pos_rate_pct": 46.8
+    },
+    "D3": {
+      "pred_pct": -0.13,
+      "real_pct": 0.34,
+      "pos_rate_pct": 50.3
+    },
+    "D4": {
+      "pred_pct": 0.18,
+      "real_pct": -0.19,
+      "pos_rate_pct": 48.4
+    },
+    "D5": {
+      "pred_pct": 0.44,
+      "real_pct": 0.24,
+      "pos_rate_pct": 51.3
+    },
+    "D6": {
+      "pred_pct": 0.71,
+      "real_pct": 0.2,
+      "pos_rate_pct": 50.8
+    },
+    "D7": {
+      "pred_pct": 1.01,
+      "real_pct": -0.19,
+      "pos_rate_pct": 48.2
+    },
+    "D8": {
+      "pred_pct": 1.37,
+      "real_pct": 0.35,
+      "pos_rate_pct": 54.4
+    },
+    "D9": {
+      "pred_pct": 1.84,
+      "real_pct": 1.59,
+      "pos_rate_pct": 59.3
+    },
+    "D10": {
+      "pred_pct": 2.87,
+      "real_pct": 1.7,
+      "pos_rate_pct": 54.3
+    }
+  },
+  "decile_m0": {
+    "D1": -0.31,
+    "D2": 0.14,
+    "D3": 0.45,
+    "D4": -0.43,
+    "D5": 0.12,
+    "D6": 0.27,
+    "D7": 0.55,
+    "D8": 0.86,
+    "D9": 0.66,
+    "D10": 1.76
+  },
+  "vol_top20_alert": {
+    "threshold_real_pct": 33.6,
+    "threshold_pred_pct": 30.6,
+    "tp": 332,
+    "fp": 279,
+    "fn": 279,
+    "tn": 2164,
+    "precision_pct": 54.3,
+    "recall_pct": 54.3
+  },
+  "vol_extreme_60pct": {
+    "n_extreme_60pct": 98,
+    "mean_realized_rv": 0.8236,
+    "mean_predicted_rv": 0.37,
+    "pct_flagged_top20": 0.6531,
+    "pct_pred_over_35pct": 0.5204
+  },
+  "vol_quarterly_corr": 0.4818,
+  "return_cases": [
+    {
+      "tag": "Bullish Hit (2024-25)",
+      "event_id": "SBUX_2024_Q3",
+      "symbol": "SBUX",
+      "sector": "Consumer Discretionary",
+      "date": "2024-07-31",
+      "optimism": 58.0,
+      "tone_drop": -8,
+      "ambiguity": 45,
+      "qoq_drift": 0.145,
+      "pre_rv20": 38.3,
+      "pred_ret_pct": 2.62,
+      "real_ret_pct": 21.73,
+      "pred_rv_pct": 27.0,
+      "real_rv_pct": 92.5
+    },
+    {
+      "tag": "Bearish Hit (2022)",
+      "event_id": "NVDA_2023_Q2",
+      "symbol": "NVDA",
+      "sector": "Information Technology",
+      "date": "2022-08-25",
+      "optimism": 41.5,
+      "tone_drop": 7,
+      "ambiguity": 62,
+      "qoq_drift": 0.0566,
+      "pre_rv20": 49.6,
+      "pred_ret_pct": -2.91,
+      "real_ret_pct": -18.06,
+      "pred_rv_pct": 37.8,
+      "real_rv_pct": 58.2
+    },
+    {
+      "tag": "Regime-Flip Miss (2025)",
+      "event_id": "UNH_2025_Q1",
+      "symbol": "UNH",
+      "sector": "Health Care",
+      "date": "2025-04-17",
+      "optimism": 40.0,
+      "tone_drop": -4,
+      "ambiguity": 55,
+      "qoq_drift": 0.1052,
+      "pre_rv20": 32.1,
+      "pred_ret_pct": 2.94,
+      "real_ret_pct": -48.51,
+      "pred_rv_pct": 36.7,
+      "real_rv_pct": 78.3
+    }
+  ],
+  "vol_cases": [
+    {
+      "tag": "COVID Spike Alert (2020)",
+      "event_id": "VLO_2020_Q3",
+      "symbol": "VLO",
+      "sector": "Energy",
+      "date": "2020-10-23",
+      "optimism": 48.5,
+      "tone_drop": 7,
+      "ambiguity": 58,
+      "qoq_drift": 0.0439,
+      "pre_rv20": 48.1,
+      "pred_ret_pct": 2.7,
+      "real_ret_pct": 20.6,
+      "pred_rv_pct": 45.4,
+      "real_rv_pct": 129.5
+    },
+    {
+      "tag": "Tariff Shock Alert (2025)",
+      "event_id": "MU_2025_Q2",
+      "symbol": "MU",
+      "sector": "Information Technology",
+      "date": "2025-03-21",
+      "optimism": 68.5,
+      "tone_drop": -13,
+      "ambiguity": 45,
+      "qoq_drift": 0.3141,
+      "pre_rv20": 64.6,
+      "pred_ret_pct": 0.85,
+      "real_ret_pct": -20.46,
+      "pred_rv_pct": 55.8,
+      "real_rv_pct": 111.7
+    },
+    {
+      "tag": "Calm Regime Accurate",
+      "event_id": "MRK_2023_Q4",
+      "symbol": "MRK",
+      "sector": "Health Care",
+      "date": "2024-02-01",
+      "optimism": 68.5,
+      "tone_drop": -13,
+      "ambiguity": 45,
+      "qoq_drift": 0.0392,
+      "pre_rv20": 10.4,
+      "pred_ret_pct": 2.02,
+      "real_ret_pct": -4.25,
+      "pred_rv_pct": 15.3,
+      "real_rv_pct": 8.8
+    }
+  ]
+}

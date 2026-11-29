@@ -43,8 +43,10 @@ LLM_FEATURES_PATH: Path = FEATURES_DIR / "llm_features.parquet"
 EMBED_DRIFT_FEATURES_PATH: Path = FEATURES_DIR / "embed_drift_features.parquet"
 SECTION_EMBEDDINGS_PATH: Path = FEATURES_DIR / "section_embeddings.parquet"
 MODEL_DATASET_PATH: Path = FEATURES_DIR / "model_dataset.parquet"
+OOS_PREDICTIONS_PATH: Path = FEATURES_DIR / "oos_predictions.parquet"
 
 OUTPUTS_DIR: Path = PROJECT_ROOT / "outputs"
+STAGE5_FIGURES_DIR: Path = OUTPUTS_DIR / "figures"
 STAGE1_AUDIT_MD: Path = OUTPUTS_DIR / "stage1_raw_audit.md"
 STAGE2_AUDIT_MD: Path = OUTPUTS_DIR / "stage2_clean_audit.md"
 STAGE3_SMOKE_JSON: Path = OUTPUTS_DIR / "stage3_smoke_5calls_v2.json"
@@ -54,6 +56,10 @@ STAGE3_AUDIT_MD: Path = OUTPUTS_DIR / "stage3_llm_audit.md"
 STAGE3B_SMOKE_MD: Path = OUTPUTS_DIR / "stage3b_embed_5co_report.md"
 STAGE3B_AUDIT_MD: Path = OUTPUTS_DIR / "stage3b_embed_audit.md"
 STAGE4_AUDIT_MD: Path = OUTPUTS_DIR / "stage4_feature_audit.md"
+STAGE5_METRICS_JSON: Path = OUTPUTS_DIR / "stage5_ablation_metrics.json"
+STAGE5_REPORT_MD: Path = OUTPUTS_DIR / "stage5_results_report.md"
+STAGE5_5D_METRICS_JSON: Path = OUTPUTS_DIR / "stage5_5d_ablation_metrics.json"
+STAGE5_5D_REPORT_MD: Path = OUTPUTS_DIR / "stage5_5d_results_report.md"
 
 ENV_FILE_CANDIDATES: Tuple[Path, ...] = (
     PROJECT_ROOT / "config.env",
@@ -224,7 +230,7 @@ class QuantSettings:
 
     random_seed: int = 42
     pre_car_windows: Tuple[int, ...] = (20, 60, 120)
-    pead_horizons: Tuple[int, ...] = (10, 20)
+    pead_horizons: Tuple[int, ...] = (5, 10, 20)
     purge_gap_trading_days: int = 20
     eps_match_max_days: int = 5
     trading_days_per_year: int = 252
@@ -246,6 +252,7 @@ KEY_META_COLUMNS: Tuple[str, ...] = (
     "alignment_flag",
     "event_trading_date",
     "pre_end_date",
+    "post_5d_date",
     "post_10d_date",
     "post_20d_date",
 )
@@ -337,20 +344,114 @@ FEATURE_GROUPS: Dict[str, Tuple[str, ...]] = {
 }
 
 LABEL_COLUMNS: Tuple[str, ...] = (
+    "label_ret_5d",
+    "label_spx_ret_5d",
+    "label_excess_ret_5d",
     "label_ret_10d",
     "label_spx_ret_10d",
     "label_excess_ret_10d",
     "label_ret_20d",
     "label_spx_ret_20d",
     "label_excess_ret_20d",
+    "label_open_excess_ret_5d",
     "label_open_excess_ret_10d",
     "label_open_excess_ret_20d",
+    "label_rv_5d",
     "label_rv_10d",
     "label_rv_20d",
+    "label_log_rv_5d",
     "label_log_rv_10d",
     "label_log_rv_20d",
+    "label_rv_ratio_5d",
     "label_rv_ratio_20d",
 )
+
+
+# ==================== Stage 5 Walk-Forward 建模、消融與回測參數 ====================
+ABLATION_SETS: Dict[str, Tuple[str, ...]] = {
+    "M0_quant_base": ("market_pre", "hard_event", "event_day_close_only"),
+    "M1_plus_llm": ("market_pre", "hard_event", "event_day_close_only", "llm_sentiment"),
+    "M2_plus_embed": ("market_pre", "hard_event", "event_day_close_only", "llm_sentiment", "embed_drift"),
+    "M3_full_multimodal": (
+        "market_pre",
+        "hard_event",
+        "event_day_close_only",
+        "llm_sentiment",
+        "embed_drift",
+        "interactions",
+    ),
+}
+
+
+@dataclass(frozen=True)
+class ModelSettings:
+    """Stage 5 淺樹正則化模型超參數、SVD 維度與回測設定。"""
+
+    random_seed: int = 42
+    oos_test_years: Tuple[int, ...] = (2019, 2020, 2021, 2022, 2023, 2024, 2025)
+    embed_svd_components_per_section: int = 4
+    winsor_lower_q: float = 0.01
+    winsor_upper_q: float = 0.99
+    ridge_ret_alpha: float = 150.0
+    ridge_vol_alpha: float = 15.0
+    lgb_ret_params: Dict[str, object] = field(
+        default_factory=lambda: {
+            "objective": "huber",
+            "n_estimators": 180,
+            "learning_rate": 0.03,
+            "max_depth": 3,
+            "num_leaves": 7,
+            "min_child_samples": 40,
+            "subsample": 0.8,
+            "subsample_freq": 1,
+            "colsample_bytree": 0.7,
+            "reg_alpha": 1.0,
+            "reg_lambda": 5.0,
+            "random_state": 42,
+            "n_jobs": 4,
+            "verbose": -1,
+        }
+    )
+    xgb_ret_params: Dict[str, object] = field(
+        default_factory=lambda: {
+            "objective": "reg:pseudohubererror",
+            "n_estimators": 180,
+            "learning_rate": 0.03,
+            "max_depth": 3,
+            "min_child_weight": 30,
+            "subsample": 0.8,
+            "colsample_bytree": 0.7,
+            "reg_alpha": 1.0,
+            "reg_lambda": 5.0,
+            "random_state": 42,
+            "n_jobs": 4,
+            "verbosity": 0,
+        }
+    )
+    lgb_vol_params: Dict[str, object] = field(
+        default_factory=lambda: {
+            "objective": "regression",
+            "n_estimators": 220,
+            "learning_rate": 0.03,
+            "max_depth": 4,
+            "num_leaves": 12,
+            "min_child_samples": 30,
+            "subsample": 0.8,
+            "subsample_freq": 1,
+            "colsample_bytree": 0.8,
+            "reg_alpha": 0.5,
+            "reg_lambda": 3.0,
+            "random_state": 42,
+            "n_jobs": 4,
+            "verbose": -1,
+        }
+    )
+    quintile_pct: float = 0.20
+    causal_rank_lookback_events: int = 240
+    min_active_slots_denom: int = 10
+    cost_bps_grid: Tuple[float, ...] = (0.0, 10.0, 20.0)
+    vol_overlay_quantile: float = 0.80
+    vol_overlay_scale: float = 0.50
 
 
 DATA_CFG = DataSettings()
@@ -360,6 +461,7 @@ LLM_CFG = LLMSettings()
 EMBED_CFG = EmbedSettings()
 PROBE_CFG = ProbeSettings()
 QUANT_CFG = QuantSettings()
+MODEL_CFG = ModelSettings()
 
 
 def ensure_project_dirs() -> None:
@@ -375,6 +477,7 @@ def ensure_project_dirs() -> None:
         EMBED_BATCH_WORKDIR,
         FEATURES_DIR,
         OUTPUTS_DIR,
+        STAGE5_FIGURES_DIR,
     ):
         directory.mkdir(parents=True, exist_ok=True)
 

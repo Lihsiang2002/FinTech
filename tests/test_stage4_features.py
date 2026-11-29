@@ -113,17 +113,25 @@ def test_compute_stock_panels_strict_point_in_time_and_exact_rv() -> None:
     assert pytest.approx(ev_row["event_day_ret"], rel=1e-10) == 0.50
     assert pytest.approx(ev_row["overnight_gap"], rel=1e-10) == 0.45
 
-    # 3. 事後 10d/20d 報酬嚴格自 Close(t0) 起算（完全排除 t0 跳空）
+    # 3. 事後 5d/10d/20d 報酬嚴格自 Close(t0) 起算（完全排除 t0 跳空）
+    expected_ret_5d = stock_close[t0 + 5] / stock_close[t0] - 1.0
     expected_ret_10d = stock_close[t0 + 10] / stock_close[t0] - 1.0
     expected_ret_20d = stock_close[t0 + 20] / stock_close[t0] - 1.0
+    expected_open_ret_5d = (stock_close[t0 + 5] / stock_open[t0] - 1.0) - (spx_close[t0 + 5] / spx_close[t0] - 1.0)
+    assert ev_row["post_5d_date"] == dates[t0 + 5].strftime("%Y-%m-%d")
+    assert pytest.approx(ev_row["label_ret_5d"], rel=1e-10) == expected_ret_5d
     assert pytest.approx(ev_row["label_ret_10d"], rel=1e-10) == expected_ret_10d
     assert pytest.approx(ev_row["label_ret_20d"], rel=1e-10) == expected_ret_20d
+    assert pytest.approx(ev_row["label_open_excess_ret_5d"], rel=1e-10) == expected_open_ret_5d
 
-    # 4. 事後 10d/20d 已實現波動率嚴格僅含 r[t0+1 .. t0+H]，不含 r[t0]=+50%
+    # 4. 事後 5d/10d/20d 已實現波動率嚴格僅含 r[t0+1 .. t0+H]，不含 r[t0]=+50%
+    expected_rv_5d = float(np.std(stock_ret[t0 + 1 : t0 + 6], ddof=1) * np.sqrt(QUANT_CFG.trading_days_per_year))
     expected_rv_10d = float(np.std(stock_ret[t0 + 1 : t0 + 11], ddof=1) * np.sqrt(QUANT_CFG.trading_days_per_year))
     expected_rv_20d = float(np.std(stock_ret[t0 + 1 : t0 + 21], ddof=1) * np.sqrt(QUANT_CFG.trading_days_per_year))
+    assert pytest.approx(ev_row["label_rv_5d"], rel=1e-10) == expected_rv_5d
     assert pytest.approx(ev_row["label_rv_10d"], rel=1e-10) == expected_rv_10d
     assert pytest.approx(ev_row["label_rv_20d"], rel=1e-10) == expected_rv_20d
+    assert ev_row["label_rv_5d"] < 0.60
     assert ev_row["label_rv_10d"] < 0.60
 
 

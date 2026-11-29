@@ -1,0 +1,384 @@
+% !TEX program = xelatex
+\documentclass[11pt, a4paper]{article}
+
+% ==================== 基礎版面與中文字型 ====================
+\usepackage[top=2.1cm, bottom=2.0cm, left=1.85cm, right=1.85cm, headheight=22pt]{geometry}
+\usepackage{xeCJK}
+\usepackage{fontspec}
+
+\setCJKmainfont{Microsoft JhengHei}[
+    BoldFont = Microsoft JhengHei Bold,
+    AutoFakeSlant = 0.15
+]
+\setCJKsansfont{Microsoft JhengHei}[
+    BoldFont = Microsoft JhengHei Bold,
+    AutoFakeSlant = 0.15
+]
+\setCJKmonofont{Microsoft JhengHei}
+
+\setmainfont{Calibri}[
+    BoldFont = Calibri Bold,
+    ItalicFont = Calibri Italic,
+    BoldItalicFont = Calibri Bold Italic
+]
+\setmonofont{Consolas}[Scale=0.86]
+
+% ==================== 常用套件 ====================
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins, breakable}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{caption}
+
+% ==================== 繁體中文化標籤 ====================
+\renewcommand{\contentsname}{目錄}
+\renewcommand{\figurename}{圖}
+\renewcommand{\tablename}{表}
+
+% ==================== 色彩與超連結設定 ====================
+\definecolor{NavyBlue}{RGB}{22, 54, 92}
+\definecolor{SlateBlue}{RGB}{47, 85, 151}
+\definecolor{AccentRed}{RGB}{178, 34, 34}
+\definecolor{AccentGreen}{RGB}{30, 122, 74}
+\definecolor{LightBg}{RGB}{244, 247, 252}
+\definecolor{WarmBg}{RGB}{255, 249, 238}
+\definecolor{BorderGray}{RGB}{198, 208, 222}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=NavyBlue,
+    urlcolor=SlateBlue,
+    citecolor=SlateBlue,
+    pdftitle={美股法說會多模態系統：超額報酬與波動率樣本外預測效果評估報告},
+    pdfauthor={FinTech 第 7 組}
+}
+
+% ==================== 頁首頁尾與章節樣式 ====================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{gray} FinTech 專案 Stage 5 實證報告}
+\fancyhead[R]{\small\color{gray} 超額報酬與波動率樣本外預測效果評估}
+\fancyfoot[C]{\small\color{gray} 第 \thepage\ 頁，共 \pageref{LastPage}\ 頁}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\usepackage{titlesec}
+\titleformat{\section}{\large\bfseries\color{NavyBlue}}{\thesection.}{0.6em}{}[\titlerule]
+\titleformat{\subsection}{\normalsize\bfseries\color{SlateBlue}}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{14pt}{7pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+\captionsetup{font={small}, labelfont={bf, color=NavyBlue}}
+\setlist[itemize]{itemsep=2pt, topsep=4pt, leftmargin=1.6em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+
+% ==================== 自訂摘要方塊 ====================
+\newtcolorbox{summarybox}[1]{
+    colback=LightBg,
+    colframe=NavyBlue,
+    fonttitle=\bfseries,
+    title=#1,
+    boxrule=0.8pt,
+    arc=3pt,
+    left=8pt, right=8pt, top=6pt, bottom=6pt,
+    breakable
+}
+
+\newtcolorbox{warningbox}[1]{
+    colback=WarmBg,
+    colframe=AccentRed,
+    fonttitle=\bfseries,
+    title=#1,
+    boxrule=0.8pt,
+    arc=3pt,
+    left=8pt, right=8pt, top=6pt, bottom=6pt,
+    breakable
+}
+
+\begin{document}
+
+% ==================== 標題區 ====================
+\begin{center}
+    {\LARGE\bfseries\color{NavyBlue} 美股法說會多模態量化預測系統}\\[6pt]
+    {\Large\bfseries\color{SlateBlue} 超額報酬與波動率樣本外預測效果專題報告}\\[8pt]
+    {\normalsize 基於 120 檔 S\&P 500 成分股（2016--2025 年，共 4,412 場去識別化法說會）之嚴格 Walk-Forward 實證}\\[4pt]
+    {\small\color{gray} FinTech 專案第 7 組 \quad|\quad 驗證期間：2019--2025 日曆年（嚴格 OOS $n=3{,}054$ 場，含 2025 Post-Cutoff $n=223$ 場）}
+\end{center}
+\vspace{2pt}
+
+\begin{summarybox}{核心結論（30 秒掌握兩大預測任務之真實效果）}
+本報告以完全無未來洩漏的逐年擴充 Walk-Forward（2019--2025 日曆年，強制 20 交易日 Purge Gap）與真實收盤價 $\text{Close}(t=0)$ 進場回測，直觀檢驗系統對\textbf{「20 日超額報酬」}與\textbf{「20 日事後已實現波動率」}的預測能力：
+\begin{itemize}
+    \item \textbf{超額報酬預測（排序與多頭選股力強，空方邊際較薄）}：在低信噪比的個股報酬預測上，強 L2 正則化線性模型（\texttt{L2-Ridge}）顯著優於樹模型；每新增一層語義模態（\texttt{M0} 量價基準 $\rightarrow$ \texttt{M1} LLM 情緒 $\rightarrow$ \texttt{M2} Embedding 偏移與 SVD $\rightarrow$ \texttt{M3} 交互項），橫斷面季均 RankIC 呈嚴格單調提升（$+0.0568 \rightarrow +0.0618$），\textbf{ICIR 大幅躍升 +44\%（$0.297 \rightarrow 0.427$）}，且 26 個測試季中有 \textbf{18 季（69.2\%）}呈現正排序力。實戰上，模型最擅長辨識\textbf{多頭高確信贏家（前 20\% 區間 \texttt{D9/D10} 平均 20 日實質超額報酬達 $+1.59\% / +1.70\%$，勝率最高達 59.3\%）}，使 \texttt{M2} \textbf{多頭精選策略（Long-Only Top 20\%）扣費後主動夏普達 $+0.949$（年化超額 $+7.02\%$）}，多空市場中性策略最大回撤（MDD）則由基準的 $-13.14\%$ 大幅壓低至 \textbf{$-8.32\%$}（結合波動減倉後更降至 \textbf{$-7.03\%$}）。
+    \item \textbf{波動率預測（高度可靠，具備實戰風險預警與減倉價值）}：模型對 20 日事後年化波動率的排序相關係數達 \textbf{Spearman RankIC $+0.604$}，對前 20\% 高波動風險事件的預警 \textbf{ROC-AUC 高達 $0.822\text{--}0.824$}（10 日期達 $0.835$），十分位校準曲線幾乎貼合實際波動。針對 98 場實際年化波動衝破 60\%（平均 \textbf{82.4\%}）的極端劇震事件，模型平均提前給出 \textbf{37.0\%} 的高危預警，並成功將 \textbf{65.3\%} 納入前 20\% 風險警示名單。在 2025 年關稅政策衝擊（Post-Cutoff OOS）中，納入語義特徵更將波動預測 QLIKE 損失由 $0.301$ 改善至 \textbf{$0.289$}。
+    \item \textbf{誠實揭露限制與失敗情境}：在高 VIX 恐慌期（$\text{VIX} \ge 25$）及 2025 年 Q1 極端政策反轉下，純多空策略易因空方軋空與個股突發利空承壓；但此時\textbf{波動率預警模組仍成功觸發減倉保護}（如 \texttt{UNH 2025 Q1} 案例），驗證「方向預測＋波動風控疊加」的系統設計價值。
+\end{itemize}
+\end{summarybox}
+
+% ==================== 第一節 ====================
+\section{評估設計與防未來洩漏機制}
+
+為確保本報告呈現的每一項預測指標均代表真實可重現的樣本外能力，全流程嚴格執行四項防洩漏鐵律：
+\begin{enumerate}[itemsep=2pt, topsep=3pt]
+    \item \textbf{依實際日曆年份切分與強制 20 日淨空期（Purge Gap）}：修正原始財報資料之會計年度（Fiscal Year）錯位問題，嚴格依事件實際交易日 \texttt{event\_trading\_date} 對應之日曆年份逐年滾動擴充訓練集（Fold 2019 至 Fold 2025），且每個 Fold 強制要求訓練集最後出場日 $\text{post\_20d\_date} <$ 測試集首筆進場日。總計累積 \textbf{3,054 場嚴格樣本外（OOS）事件}，其中 \textbf{2025 日曆年（2025-01-15 至 2025-05-16）共 223 場}完全晚於 \texttt{gpt-4o-mini} 知識截止日（2023 年 10 月），全程不參與任何調參。
+    \item \textbf{嚴格視窗內擬合（Fit on Train Only）}：特徵截斷（Winsorization）、中位數補值、標準化及區段 Embedding 的 \texttt{TruncatedSVD} 壓縮，一律僅於各折訓練視窗內 \texttt{fit} 後再對測試視窗 \texttt{transform}。
+    \item \textbf{真實可交易價格與摩擦成本}：事前市場特徵嚴格截斷至事件前收盤價 $\text{Close}(t-1)$；事後 20 日超額報酬嚴格自事件日收盤價 $\text{Close}(t=0)$ 進場、$\text{Close}(t+20)$ 出場（排除無法參與之隔夜跳空），並採\textbf{嚴格因果歷史 240 場分位門檻}決定進場訊號，預設扣除單邊 \textbf{10 bps}（來回 20 bps）手續費與滑價。
+    \item \textbf{為何主模型選定強 L2 正則化線性模型（\texttt{L2-Ridge}）}：如表~\ref{tab:model_family} 所示，在樣本數有限（$N = 1{,}352\text{--}4{,}184$）且雜訊極高的個股報酬橫斷面預測上，樹模型（LightGBM / XGBoost）容易過擬合歷史 Beta 與波動狀態分裂規則，導致樣本外 RankIC 僅 $+0.003\text{--}+0.011$；相對地，強 L2 正則化 \texttt{Ridge} 穩定保留多模態線性訊號，樣本外 RankIC 高達 \textbf{$+0.0568\text{--}+0.0618$}（約為樹模型的 6 倍），完全印證由簡入繁與控制模型複雜度之原則。
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\caption{模型族樣本外橫斷面季均 RankIC 透明對照（OOS 2019--2025，20 日 PEAD 超額報酬）}
+\label{tab:model_family}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{特徵消融組別} & \textbf{L2-Ridge（主模型）} & LightGBM（淺樹 Huber） & XGBoost（淺樹） & 混合 Ensemble \\
+\midrule
+\texttt{M0\_quant\_base}（純量價＋EPS 基準） & \textbf{+0.0568} & +0.0105 & +0.0100 & +0.0198 \\
+\texttt{M1\_plus\_llm}（＋Stage 3A LLM 情緒） & \textbf{+0.0584} & +0.0030 & +0.0101 & +0.0161 \\
+\texttt{M2\_plus\_embed}（＋Stage 3B 偏移＆SVD） & \textbf{+0.0607} & +0.0047 & -0.0007 & +0.0165 \\
+\texttt{M3\_full\_multimodal}（＋領域交互項） & \textbf{+0.0618} & +0.0094 & +0.0046 & +0.0200 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ==================== 第二節 ====================
+\section{任務 A：20 日超額報酬預測效果深入剖析}
+
+\subsection{預測分數到底能不能挑出贏家？（五分位與十分位實證）}
+
+在金融市場中，超額報酬的點預測 $R^2$ 通常極低，真正決定策略成敗的是\textbf{「排序區分力」——模型看好的高分組，事後是否真的跑贏大盤與低分組？}圖~\ref{fig:quintile} 與圖~\ref{fig:ret_decile_ic} 直接展示 3,054 場樣本外法說會依預測分數分組後的真實 20 日超額報酬表現：
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth]{outputs/figures/fig2_quintile_monotonicity.png}
+    \caption{OOS 2019--2025 橫斷面五分位平均 20 日超額報酬對比（左：\texttt{M0} 純量價基準；右：\texttt{M3} 完整多模態模型）。加入法說會語義特徵後，最看好之 Q5 多頭組平均 20 日超額報酬由 $+1.21\%$ 大幅躍升至 $+1.65\%$（單月化增幅 $+36\%$）。}
+    \label{fig:quintile}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{outputs/figures/fig6_return_pred_vs_realized_deciles.png}
+    \caption{左圖：十分位（D1--D10）實際 20 日超額報酬對比（\texttt{M0} vs. \texttt{M3}）；右圖：\texttt{M3} 於 2019Q1--2025Q2 共 26 個日曆季之橫斷面 RankIC 走勢（橘色陰影區為嚴格 2025 Post-Cutoff OOS）。}
+    \label{fig:ret_decile_ic}
+\end{figure}
+
+結合圖~\ref{fig:quintile}、圖~\ref{fig:ret_decile_ic} 與十分位明細數據，可以清楚看懂模型在超額報酬預測上的\textbf{三個核心結構特徵}：
+\begin{itemize}
+    \item \textbf{頂部多頭辨識力極為突出（Alpha 主要集中於前 20\%）}：在 \texttt{M3} 十分位分組中，預測最高的 \textbf{\texttt{D9} 與 \texttt{D10} 兩組平均實質 20 日超額報酬分別達 $+1.59\%$（勝率 59.3\%）與 $+1.70\%$（勝率 54.3\%）}，相較 \texttt{M0} 基準的 \texttt{D9}（$+0.66\%$）高出兩倍以上；顯示法說會語義特徵能有效把原本混在次高區間的潛力贏家精準提煉出來。
+    \item \textbf{中低分組（\texttt{D1}--\texttt{D7}）呈現平坦而非對稱大跌}：由於 S\&P 500 大型成分股具備機構護盤與長期盈餘支撐，最低分組 \texttt{D1/D2} 的 20 日實際超額報酬僅落在 $-0.07\% \sim +0.09\%$（相對於全體均值仍顯著落後，但絕對空方空間遠小於多方上漲空間）。這直接解釋了為何\textbf{多頭精選策略（Long-Only Top 20\%）之風險調整後績效顯著優於純多空策略}。
+    \item \textbf{跨年度排序一致性高，2025 Post-Cutoff 不衰反升}：如圖~\ref{fig:ret_decile_ic} 右圖所示，26 個測試季度中有 \textbf{18 季（69.2\%）}呈現正 RankIC，特別在 2019、2021、2022 熊市與 \textbf{2025 Post-Cutoff（2025Q1/Q2 均為正值，均達 $+0.100 \sim +0.130$）}皆維持強勁排序力。
+\end{itemize}
+
+\subsection{四組消融實驗與扣費回測表現（多空 vs. 多頭精選）}
+
+表~\ref{tab:ablation_ret} 彙整四組消融模型於 2019--2025 全樣本外期間之日頻 Mark-to-Market 回測結果，圖~\ref{fig:equity} 則呈現扣費後（單邊 10 bps）之累積淨值與回撤軌跡。
+
+\begin{table}[H]
+\centering
+\caption{任務 A（20 日 PEAD 超額報酬）四組消融實驗與波動風控疊加績效總表（OOS 2019--2025，單邊 10 bps 成本）}
+\label{tab:ablation_ret}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{實驗組} & \textbf{季均 IC} & \textbf{ICIR} & \textbf{LS 扣費 Sharpe} & \textbf{LS 年化報酬} & \textbf{LS 最大回撤} & \textbf{LS 勝率} & \textbf{LO 扣費 Sharpe (年化超額)} \\
+\midrule
+\texttt{M0\_quant\_base} & +0.0568 & +0.297 & +0.501 & +2.50\% & -13.14\% & 50.50\% & +0.804 (+6.44\%) \\
+\texttt{M1\_plus\_llm} & +0.0584 & +0.327 & +0.254 & +1.18\% & -14.23\% & 50.34\% & +0.699 (+5.16\%) \\
+\textbf{\texttt{M2\_plus\_embed}} & \textbf{+0.0607} & \textbf{+0.412} & \textbf{+0.517} & \textbf{+2.40\%} & \textbf{-8.32\%} & \textbf{51.26\%} & \textbf{+0.949 (+7.02\%)} \\
+\texttt{M3\_full\_multimodal} & \textbf{+0.0618} & \textbf{+0.427} & +0.413 & +1.85\% & \textbf{-8.11\%} & 50.50\% & +0.822 (+5.87\%) \\
+\midrule
+\textbf{\texttt{M2 + Vol Overlay}} & --- & --- & \textbf{+0.508} & +1.95\% & \textbf{-7.03\%} & \textbf{51.26\%} & \textbf{+0.935 (+5.77\%)} \\
+\texttt{M3 + Vol Overlay} & --- & --- & +0.394 & +1.47\% & -7.84\% & 50.50\% & +0.812 (+4.87\%) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth]{outputs/figures/fig1_equity_curves_ablation.png}
+    \caption{20 日 PEAD 多空市場中性策略扣費後（單邊 10 bps）淨值與回撤曲線。從下方回撤圖可清楚看見：2020 年疫情崩盤期間，純量價基準 \texttt{M0}（灰色虛線）遭遇 $-13.14\%$ 深幅回撤，而導入語義偏移與波動風控的 \texttt{M2 + Vol Overlay}（綠色實線）成功將最大回撤壓縮至 $-7.03\%$。}
+    \label{fig:equity}
+\end{figure}
+
+\textbf{關鍵解讀：}
+\begin{itemize}
+    \item \textbf{為何 \texttt{M2\_plus\_embed}（LLM 情緒＋區段 Embedding 偏移與 SVD）綜合實戰績效最佳？}單獨加入 15 欄 LLM 情緒（\texttt{M1}）雖提升 IC 與 ICIR，但在 2020 疫情期仍承受較大回撤；直到進一步整合\textbf{無監督語義偏移與區段 SVD（\texttt{M2}）}後，多空最大回撤驟降近 40\%（$-13.14\% \rightarrow -8.32\%$），多頭精選扣費 Sharpe 一舉站上 \textbf{$+0.949$}（MDD 由 $-15.61\%$ 降至 \textbf{$-10.78\%$}，勝率 \textbf{$52.14\%$}），證明 Stage 3A（方向情緒）與 Stage 3B（敘事突變）具高度互補性。
+    \item \textbf{分年度與 VIX 狀態壓力表現}：如表~\ref{tab:stress_vix} 所示，\texttt{M3} 在低 VIX（$<18$）常態市場中單筆平均淨超額達 \textbf{$+0.474\%$（勝率 52.3\%、RankIC $+0.0531$）}，在 2019（Sharpe $+1.79$）、2021（$+0.86$）、2022 熊市（$+0.94$）與 2024（$+0.89$）均表現優異；但在 \textbf{High VIX ($\ge 25$) 恐慌期}（2020 Q1 熔斷與 2025 Q1 關稅衝擊），市場主導力量瞬間轉為總經流動性與空頭回補，單筆淨報酬降至 $-0.784\%$，顯示在極端高 VIX 狀態下應啟動避險降槓桿。
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{分市場 VIX 狀態與 2025 Post-Cutoff 獨立驗收表現對照}
+\label{tab:stress_vix}
+\footnotesize
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{情境 / 驗收集} & \textbf{總場數} & \textbf{交易筆數} & \textbf{單筆平均淨超額} & \textbf{勝率} & \textbf{報酬 RankIC} & \textbf{波動 QLIKE} \\
+\midrule
+Low VIX ($<18$，平穩期，\texttt{M3}) & 1,427 & 595 & \textbf{+0.474\%} & \textbf{52.3\%} & \textbf{+0.0531} & 0.5015 \\
+Normal VIX ($18\text{--}25$，常態期，\texttt{M3}) & 985 & 413 & -0.120\% & 49.1\% & -0.0150 & \textbf{0.2191} \\
+High VIX ($\ge 25$，恐慌期，\texttt{M3}) & 642 & 295 & -0.784\% & 48.8\% & -0.0572 & 0.5541 \\
+\midrule
+2025 Post-Cutoff（\texttt{M0} 基準） & 223 & 112 & -0.09\% (Cum -0.30\%) & 41.9\% & +0.0926 & 0.3014 \\
+2025 Post-Cutoff（\texttt{M1} ＋LLM） & 223 & 115 & -0.06\% (Cum -0.22\%) & \textbf{43.5\%} & \textbf{+0.1295} & 0.3037 \\
+2025 Post-Cutoff（\texttt{M2} ＋Embed） & 223 & 113 & -0.40\% (Cum -1.48\%) & 43.4\% & \textbf{+0.1232} & \textbf{0.2893} \\
+2025 Post-Cutoff（\texttt{M3} 完整） & 223 & 115 & -0.48\% (Cum -1.77\%) & 41.7\% & +0.1002 & 0.2915 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==================== 第三節 ====================
+\section{任務 B：20 日事後已實現波動率預測與風險預警效果}
+
+不同於高度雜訊化的股價方向，波動率具有強烈的聚集效應與風險結構。依本專案核心準則，波動率模型不以盲目追求點對點 $R^2$ 為目標，而是聚焦於\textbf{「排序區分力、高波動風險預警（ROC-AUC / QLIKE）與實務減倉風控價值」}。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth]{outputs/figures/fig3_volatility_risk_warning.png}
+    \caption{左圖：依 \texttt{M3} 預測波動率劃分之十分位（1=最平靜、10=最高風險）平均預測值 vs. 實際 20 日年化波動率，兩條曲線高度貼合且呈完美單調遞增；右圖：針對前 20\% 高波動事件（實際 $\text{RV} \ge 33.6\%$）的預警 ROC 曲線，\textbf{AUC 高達 $0.822\text{--}0.824$}。}
+    \label{fig:vol_calib}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{outputs/figures/fig7_volatility_scatter_and_timeseries.png}
+    \caption{左圖：全部 3,054 場 OOS 事件之「預測 vs. 實際」20 日年化波動率散點圖（紅點為 2020 COVID 衝擊、橘點為 2025 Post-Cutoff OOS、紫色虛線標出前 20\% 高危預警門檻 $30.6\%$）；右圖：2019Q1--2025Q2 逐季橫斷面平均波動率追蹤曲線。}
+    \label{fig:vol_scatter}
+\end{figure}
+
+\subsection{量化預警成效總覽（直接對應實務風控判準）}
+
+\begin{table}[H]
+\centering
+\caption{任務 B（20 日事後已實現波動率）樣本外預測與極端風險預警指標（OOS 2019--2025，$n=3{,}054$）}
+\label{tab:vol_eval}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{實驗組} & \textbf{QLIKE 損失} & \textbf{高波動 ROC-AUC} & \textbf{Spearman IC} & \textbf{前 10\% 極端實際 / 預警 RV} & \textbf{高 20\% vs 低 20\% 倍數} & \textbf{2025 OOS QLIKE (AUC)} \\
+\midrule
+\texttt{M0\_quant\_base} & \textbf{0.40969} & \textbf{0.8240} & +0.6044 & 59.3\% / 37.5\% & \textbf{2.17x} & 0.30136 (0.7698) \\
+\texttt{M1\_plus\_llm} & 0.41479 & 0.8220 & +0.6008 & 59.3\% / 37.3\% & 2.15x & 0.30370 (0.7724) \\
+\texttt{M2\_plus\_embed} & 0.41871 & 0.8224 & +0.5999 & 59.3\% / 37.1\% & 2.11x & \textbf{0.28925} (0.7774) \\
+\texttt{M3\_full\_multimodal} & 0.42148 & 0.8216 & +0.5977 & 59.3\% / 36.7\% & 2.09x & 0.29150 (\textbf{0.7781}) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+由圖~\ref{fig:vol_calib}、圖~\ref{fig:vol_scatter} 與表~\ref{tab:vol_eval} 可得到四項極具說服力的實證結論：
+\begin{enumerate}[itemsep=2pt, topsep=3pt]
+    \item \textbf{校準度與排序區分力極佳}：預測波動率從第 1 十分位（$\approx 14\%$）單調平滑上升至第 10 十分位（$\approx 46\%$），與對應的實際年化波動率（$17.8\% \rightarrow 43.5\%$）高度一致；預測最高風險 20\% 區間的實際波動率為最低風險 20\% 區間的 \textbf{2.17 倍}。
+    \item \textbf{極端黑天鵝劇震預警達標（實際 $\ge 60\%$ 檢驗）}：在 3,054 場樣本外法說會中，共有 \textbf{98 場}事後 20 日實際年化波動率衝破 60\%（平均高達 \textbf{82.36\%}）。模型於事件當日收盤即平均給出 \textbf{37.0\%} 的高風險預警（超過常態平穩期 2 倍），且成功將其中 \textbf{65.3\%（64 / 98 場）}提前納入前 20\% 高危警示名單（全體 Top-20\% 風險預警精確率與召回率均為 54.3\%，為隨機猜測 20\% 的 2.7 倍）。
+    \item \textbf{總經波動週期即時追蹤}：如圖~\ref{fig:vol_scatter} 右圖所示，模型預測的季度平均波動率精準跟隨 2020 Q2 疫情高峰、2021 溫和回落、2022 升息熊市再起、2023--2024 低波平穩與 2025 Q1--Q2 關稅衝擊拉升（惟對完全突發的外生首波衝擊如 2020 Q1 封城前夕，因事前量價與文本尚未反映，存在自然的一季滯後）。
+    \item \textbf{語義特徵在波動預測中的角色（誠實消融分析）}：在全期 2019--2025 上，線性波動模型以歷史量價（\texttt{pre\_rv\_60d}、\texttt{pre\_rv\_20d}、\texttt{VIX}）為主力，額外加入 28 維語義特徵並未進一步壓低全期 QLIKE；但值得注意的是，在\textbf{政策不確定性突升的 2025 Post-Cutoff 獨立期}，納入語義偏移與交互項的 \texttt{M2/M3} 反超純量價基準，將 QLIKE 改善至 \textbf{$0.289$}、ROC-AUC 推升至 \textbf{$0.778$}，且在下一節的 TreeSHAP 分析中，\texttt{amb\_x\_rv20}（模糊度 $\times$ 波動率）亦穩定進入前 6 大特徵。
+\end{enumerate}
+
+% ==================== 第四節 ====================
+\section{真實個股樣本外案例拆解（命中範例與誠實失敗教訓）}
+
+為讓抽象統計數字具象化，圖~\ref{fig:cases} 與表~\ref{tab:cases} 挑選 6 場橫跨 2020 疫情、2022 熊市與 2024--2025 Post-Cutoff 的真實樣本外法說會，直觀檢視系統在第一線個股上的預測與實際表現（同時呈現成功命中與誠實失敗案例）。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{outputs/figures/fig8_case_studies_actual_vs_pred.png}
+    \caption{6 場真實樣本外個股預測 vs. 實際表現對照（左：20 日超額報酬之多頭命中、空頭命中與 2025 失準案例；右：20 日年化波動率於 2020 疫情、2025 關稅衝擊與平穩期的預警準度）。}
+    \label{fig:cases}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{6 場代表性真實樣本外個股之多模態特徵、模型預測與實際結果明細}
+\label{tab:cases}
+\scriptsize
+\begin{tabular}{llcccccccc}
+\toprule
+\textbf{類型} & \textbf{標的與事件日} & \textbf{LLM 樂觀} & \textbf{Q\&A 落差} & \textbf{模糊度} & \textbf{QoQ 偏移} & \textbf{預測報酬} & \textbf{實際報酬} & \textbf{預測 RV} & \textbf{實際 RV} \\
+\midrule
+多頭命中 & \texttt{SBUX} (2024-07-31) & 58.0 & -8 & 45 & 0.1450 & \textbf{+2.62\%} & \textbf{+21.73\%} & 27.0\% & 92.5\% \\
+空頭命中 & \texttt{NVDA} (2022-08-25) & \textbf{41.5} & +7 & \textbf{62} & 0.0566 & \textbf{-2.91\%} & \textbf{-18.06\%} & \textbf{37.8\%} & 58.2\% \\
+失準教訓 & \texttt{UNH} (2025-04-17) & \textbf{40.0} & -4 & \textbf{55} & 0.1052 & +2.94\% & \textbf{-48.51\%} & \textbf{36.7\%} & \textbf{78.3\%} \\
+\midrule
+疫情預警 & \texttt{VLO} (2020-10-23) & 48.5 & +7 & \textbf{58} & 0.0439 & +2.70\% & +20.60\% & \textbf{45.4\%} & \textbf{129.5\%} \\
+關稅預警 & \texttt{MU} (2025-03-21) & 68.5 & \textbf{-13} & 45 & \textbf{0.3141} & +0.85\% & -20.46\% & \textbf{55.8\%} & \textbf{111.7\%} \\
+平穩準確 & \texttt{MRK} (2024-02-01) & 68.5 & -13 & 45 & 0.0392 & +2.02\% & -4.25\% & \textbf{15.3\%} & \textbf{8.8\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{warningbox}{關鍵案例洞察：\texttt{UNH 2025 Q1} 失準教訓與 \texttt{MU 2025 Q2} 語義突變預警}
+\begin{itemize}
+    \item \textbf{\texttt{NVDA}（2022-08，熊市空頭雙命中）}：法說會 LLM 樂觀度跌至極端低點 \textbf{41.5}、模糊度飆升至 \textbf{62}，模型同時發出強烈看空（$-2.91\%$）與高波動警示（$37.8\%$），事後 20 日股價重挫 $-18.06\%$、實際波動達 $58.2\%$。
+    \item \textbf{\texttt{MU}（2025-03，Post-Cutoff 語義劇變預警）}：雖然管理層照稿樂觀度仍達 $68.5$，但進入 Q\&A 後語氣急轉直下（\texttt{Tone Drop = -13}），且 Stage 3B 跨季敘事偏移衝上極端值 \textbf{\texttt{qoq\_prep\_drift = 0.3141}}（全體前 1\% 異常跳變），波動模型提前給出 \textbf{55.8\%} 極高風險預警，隨後關稅震盪引發股價重挫 $-20.46\%$、波動率飆破 $111.7\%$。
+    \item \textbf{\texttt{UNH}（2025-04，誠實失敗案例與雙任務風控互補）}：在醫療成本突發利空當季，報酬模型受歷史低波動均值回歸權重影響而誤判為多頭（$+2.94\%$），事後暴跌 $-48.51\%$。然而細看語義與風控端：\textbf{Stage 3A LLM 早已給出 40.0 的極端悲觀分與 55 高模糊度，且任務 B 波動模型同步發出 36.7\% 的前 20\% 高危預警}，在 \texttt{Vol Overlay} 機制下自動減倉 50\%，具體呈現「方向模型可能因突發基本面失準，但高波動預警能有效扮演安全氣囊」的實戰意義。
+\end{itemize}
+\end{warningbox}
+
+% ==================== 第五節 ====================
+\section{TreeSHAP 特徵可解釋性與敏感度穩健性檢驗}
+
+為確認模型學到的是合理的金融經濟直覺而非資料雜訊，我們在 2016--2023 訓練 \texttt{M3} LightGBM 模型，並於 2024--2025 樣本外計算 TreeSHAP 歸因（圖~\ref{fig:shap}）。
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{outputs/figures/fig4_treeshap_return.png}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{outputs/figures/fig5_treeshap_volatility.png}
+    \end{minipage}
+    \caption{左圖：20 日超額報酬之 M3 LightGBM TreeSHAP 歸因（2024--2025 OOS），可見 \texttt{opt\_vs\_trailing\_4q\_mean}（紅點高樂觀驚喜穩定推升正報酬預測）、\texttt{amb\_x\_rv20} 與 \texttt{emb\_qa\_svd\_0/1/3} 均名列前 15 大貢獻特徵；右圖：20 日事後波動率之 TreeSHAP 歸因，除了量價波動記憶（\texttt{pre\_rv\_60d/20d}、\texttt{VIX}）外，\textbf{\texttt{amb\_x\_rv20} 位居第 6 名}且高模糊度明確推升波動預測，同時 \texttt{event\_day\_ret} 呈現經典槓桿效應（藍點財報利空暴跌推升未來波動）。}
+    \label{fig:shap}
+\end{figure}
+
+最後，表~\ref{tab:sensitivity} 檢驗交易成本、持有天數（10 日 vs. 20 日）與進場價（開盤 vs. 收盤）三大關鍵假設的穩健性：
+\begin{itemize}
+    \item \textbf{交易成本承受力}：即使將單邊成本倍增至極保守的 \textbf{20 bps（來回 40 bps）}，\texttt{M2} 多空策略仍維持正淨夏普（\textbf{$+0.212$}），證實獲利並非源於無摩擦假設。
+    \item \textbf{持有期比較（20 日優於 10 日）}：10 日持有期因換手頻率翻倍、交易成本佔比放大，淨夏普降至 $+0.064\text{--}+0.194$（但 10 日波動預警 ROC-AUC 更高達 \textbf{$0.835$}），確認 PEAD 語義訊號在 20 交易日（約一個月）的緩慢定價窗口最具實戰報酬成本比。
+    \item \textbf{進場點敏感度（\texttt{Open(t=0)} 對照）}：嚴格剔除所有事件日收盤資訊後改於開盤進場，\texttt{M3} 仍維持 \textbf{50.89\% 勝率}與 \textbf{ICIR $+0.367$}（高於 \texttt{M0} 的 $+0.323$），顯示語義訊號於開盤與收盤兩種執行架構下皆具一致正貢獻。
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{三大關鍵實戰假設之敏感度分析總表（OOS 2019--2025）}
+\label{tab:sensitivity}
+\footnotesize
+\begin{tabular}{llccccc}
+\toprule
+\textbf{敏感度維度} & \textbf{測試條件} & \textbf{淨 Sharpe} & \textbf{最大回撤} & \textbf{勝率} & \textbf{季均 IC / ICIR} & \textbf{波動 QLIKE (AUC)} \\
+\midrule
+交易成本 (\texttt{M2} 20d) & 單邊 \texttt{0 bps}（扣費前） & +0.822 & -7.17\% & 52.49\% & +0.0607 / +0.412 & --- \\
+交易成本 (\texttt{M2} 20d) & 單邊 \texttt{10 bps}（預設） & \textbf{+0.517} & \textbf{-8.32\%} & \textbf{51.26\%} & +0.0607 / +0.412 & --- \\
+交易成本 (\texttt{M2} 20d) & 單邊 \texttt{20 bps}（壓力） & \textbf{+0.212} & -9.59\% & 49.89\% & +0.0607 / +0.412 & --- \\
+\midrule
+持有期 (10d, 10 bps) & \texttt{M0\_quant\_base} & +0.194 & -8.39\% & 49.30\% & +0.0653 / --- & 0.3659 (0.8349) \\
+持有期 (10d, 10 bps) & \texttt{M3\_full\_multimodal} & +0.064 & -8.18\% & 48.67\% & +0.0376 / --- & 0.3822 (0.8333) \\
+\midrule
+進場點 (\texttt{Open(t=0)}) & \texttt{M0\_quant\_base} & --- & --- & 50.15\% & +0.0595 / +0.323 & --- \\
+進場點 (\texttt{Open(t=0)}) & \texttt{M3\_full\_multimodal} & --- & --- & \textbf{50.89\%} & +0.0514 / \textbf{+0.367} & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==================== 第六節 ====================
+\section{總結、實務建議與方法論限制揭露}
+
+\begin{enumerate}[itemsep=3pt, topsep=3pt]
+    \item \textbf{系統最適實戰定位——「多頭精選 Alpha 引擎 ＋ 高波動風險預警器」}：實證清楚顯示，本系統最強的兩大能力為（a）透過 \texttt{M2/M3} 多模態模型精準鎖定前 20\% 強勢 PEAD 標的（Long-Only 扣費主動 Sharpe \textbf{$+0.949$}、年化超額 \textbf{$+7.02\%$}、\texttt{D9/D10} 勝率達 $54\%\text{--}59\%$），以及（b）以 \textbf{0.822--0.824 ROC-AUC} 的高波動預警系統提前識別近三分之二極端劇震事件，並透過動態減倉將多空最大回撤壓低至 \textbf{$-7.03\%$}。
+    \item \textbf{後續優化方向}：針對本報告誠實揭露的兩項弱點——「高 VIX ($\ge 25$) 恐慌期多空易受風格反轉衝擊」及「單一極端基本面利空（如 \texttt{UNH 2025 Q1}）被低波均值回歸因子掩蓋」——實務部署時可增設 \textbf{VIX 狀態開關（當 $\text{VIX} \ge 25$ 時暫停放空或改採純多頭低倉位）}與\textbf{語義否決閘門（當 LLM 樂觀度低於歷史 5\% 分位時禁止開立多單）}，預期可進一步保護尾部風險。
+    \item \textbf{偏差揭露}：本樣本池 120 檔標的選自 2026 年現存 S\&P 500 成分股，存在部分正向存活者偏差；本研究透過全面採用「相對 S\&P 500 超額報酬」與「多空市場中性排序」盡可能剝離大盤長期 Beta，以客觀衡量法說會多模態特徵的真實增量 Alpha。
+\end{enumerate}
+
+\end{document}

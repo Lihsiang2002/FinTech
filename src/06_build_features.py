@@ -80,8 +80,9 @@ def prepare_macro_panel(macro_df: pd.DataFrame) -> pd.DataFrame:
         .apply(lambda w: float(np.mean(w <= w[-1])), raw=True)
     )
 
-    # 事後基準報酬（供事件日 t=0 關聯計算超額報酬，嚴禁進入事前特徵）
+    # 事後基準報酬與 5 日官方交易日出場日（供事件日 t=0 關聯計算超額報酬與 Purge Gap，嚴禁進入事前特徵）
     panel["spx_event_day_ret"] = panel["spx_ret_1d"]
+    panel["post_5d_date"] = panel["date_str"].shift(-5)
     for h in QUANT_CFG.pead_horizons:
         panel[f"label_spx_ret_{h}d"] = panel["spx_close"].shift(-h) / panel["spx_close"] - 1.0
         panel[f"label_spx_open_ret_{h}d"] = panel["spx_close"].shift(-h) / panel["spx_open"] - 1.0
@@ -112,8 +113,11 @@ def compute_stock_panels(
             "pre_vix_chg_20d",
             "pre_vix_pct_rank_252d",
             "spx_event_day_ret",
+            "post_5d_date",
+            "label_spx_ret_5d",
             "label_spx_ret_10d",
             "label_spx_ret_20d",
+            "label_spx_open_ret_5d",
             "label_spx_open_ret_10d",
             "label_spx_open_ret_20d",
         ]
@@ -197,15 +201,19 @@ def compute_stock_panels(
         event_day_vol_ratio = vol / prev_ma20_vol
 
         # 事後 H 日報酬：Close(t=0) -> Close(t+H)（嚴格排除 t-1->t=0 隔夜跳空）
+        label_ret_5d = close.shift(-5) / close - 1.0
         label_ret_10d = close.shift(-10) / close - 1.0
         label_ret_20d = close.shift(-20) / close - 1.0
+        label_open_ret_5d = close.shift(-5) / open_p - 1.0
         label_open_ret_10d = close.shift(-10) / open_p - 1.0
         label_open_ret_20d = close.shift(-20) / open_p - 1.0
 
         # 事後 H 日年化已實現波動率：嚴格僅含 r(t+1) ... r(t+H)
         # 驗證：ret_1d.rolling(H).std(ddof=1) 在索引 i+H 計算 [i+1..i+H]，shift(-H) 對齊回索引 i
+        label_rv_5d = ret_1d.rolling(5, min_periods=5).std(ddof=1).shift(-5) * ann
         label_rv_10d = ret_1d.rolling(10, min_periods=10).std(ddof=1).shift(-10) * ann
         label_rv_20d = ret_1d.rolling(20, min_periods=20).std(ddof=1).shift(-20) * ann
+        label_log_rv_5d = np.log(np.clip(label_rv_5d, 1e-4, None))
         label_log_rv_10d = np.log(np.clip(label_rv_10d, 1e-4, None))
         label_log_rv_20d = np.log(np.clip(label_rv_20d, 1e-4, None))
 
@@ -214,21 +222,28 @@ def compute_stock_panels(
                 {
                     "symbol": sym,
                     "event_trading_date": g["date_str"],
+                    "post_5d_date": g["post_5d_date"],
                     "event_day_ret": event_day_ret,
                     "event_day_excess_ret": event_day_excess_ret,
                     "overnight_gap": overnight_gap,
                     "intraday_reversal": intraday_reversal,
                     "event_day_vol_ratio": event_day_vol_ratio,
+                    "label_ret_5d": label_ret_5d,
+                    "label_spx_ret_5d": g["label_spx_ret_5d"],
+                    "label_excess_ret_5d": label_ret_5d - g["label_spx_ret_5d"],
                     "label_ret_10d": label_ret_10d,
                     "label_spx_ret_10d": g["label_spx_ret_10d"],
                     "label_excess_ret_10d": label_ret_10d - g["label_spx_ret_10d"],
                     "label_ret_20d": label_ret_20d,
                     "label_spx_ret_20d": g["label_spx_ret_20d"],
                     "label_excess_ret_20d": label_ret_20d - g["label_spx_ret_20d"],
+                    "label_open_excess_ret_5d": label_open_ret_5d - g["label_spx_open_ret_5d"],
                     "label_open_excess_ret_10d": label_open_ret_10d - g["label_spx_open_ret_10d"],
                     "label_open_excess_ret_20d": label_open_ret_20d - g["label_spx_open_ret_20d"],
+                    "label_rv_5d": label_rv_5d,
                     "label_rv_10d": label_rv_10d,
                     "label_rv_20d": label_rv_20d,
+                    "label_log_rv_5d": label_log_rv_5d,
                     "label_log_rv_10d": label_log_rv_10d,
                     "label_log_rv_20d": label_log_rv_20d,
                 }
@@ -357,7 +372,8 @@ def assemble_model_dataset(
     assert len(df) == n0, f"多模態合併後筆數異常：預期 {n0}，實際 {len(df)}！"
     assert df["event_id"].is_unique, "合併後存在重複 event_id！"
 
-    # 波動率擴張比標籤（事後 20d RV / 事前 20d RV）
+    # 波動率擴張比標籤（事後 5d / 20d RV / 事前 20d RV）
+    df["label_rv_ratio_5d"] = df["label_rv_5d"] / df["pre_rv_20d"].replace(0.0, np.nan)
     df["label_rv_ratio_20d"] = df["label_rv_20d"] / df["pre_rv_20d"].replace(0.0, np.nan)
 
     # 領域多模態交互項（嚴格 Point-in-Time，不涉及任何未來欄位）
@@ -380,7 +396,8 @@ def assemble_model_dataset(
 
     # Fail-Fast 防禦性驗證：時間單調性、零 Inf、核心標籤完整
     assert (df["pre_end_date"] < df["event_trading_date"]).all(), "發現 pre_end_date >= event_trading_date！"
-    assert (df["event_trading_date"] < df["post_10d_date"]).all(), "發現 event_trading_date >= post_10d_date！"
+    assert (df["event_trading_date"] < df["post_5d_date"]).all(), "發現 event_trading_date >= post_5d_date！"
+    assert (df["post_5d_date"] < df["post_10d_date"]).all(), "發現 post_5d_date >= post_10d_date！"
     assert (df["post_10d_date"] < df["post_20d_date"]).all(), "發現 post_10d_date >= post_20d_date！"
 
     num_cols = df.select_dtypes(include=[np.number]).columns
@@ -414,7 +431,7 @@ def write_stage4_audit_report(df: pd.DataFrame, md_path: Path = STAGE4_AUDIT_MD)
         f"- **欄位結構**：鍵值與元資料 `{len(KEY_META_COLUMNS)}` 欄 + 特徵 `{len(all_feat_cols)}` 欄（6 大特徵群組）+ 目標標籤 `{len(LABEL_COLUMNS)}` 欄 = 合計 `{df.shape[1]}` 欄",
         f"- **EPS Surprise 配對率（±{QUANT_CFG.eps_match_max_days} 日曆日）**：**{eps_match_rate:.2f}%**（`{int(df['sue_available'].sum()):,} / {len(df):,}`）",
         f"- **嚴格樣本外保留樣本數**：2024–2025 共 `{n_post_cutoff_2024_2025}` 場（其中 2025 年 Post-Cutoff 獨立驗收集共 `{n_post_cutoff_2025}` 場）",
-        f"- **防禦性驗證**：時間順序 `pre_end < event_date < post_10d < post_20d` 100% 通過；全表零 `+/-Inf`；核心目標標籤缺失數 = `{label_na_counts['label_excess_ret_20d']}`（20d 報酬） / `{label_na_counts['label_rv_20d']}`（20d 波動率）",
+        f"- **防禦性驗證**：時間順序 `pre_end < event_date < post_5d < post_10d < post_20d` 100% 通過；全表零 `+/-Inf`；核心目標標籤缺失數 = `{label_na_counts['label_excess_ret_5d']}`（5d 報酬） / `{label_na_counts['label_rv_5d']}`（5d 波動率） / `{label_na_counts['label_excess_ret_20d']}`（20d 報酬） / `{label_na_counts['label_rv_20d']}`（20d 波動率）",
         "",
         "## 一、六大特徵群組概覽",
         "",
@@ -446,13 +463,18 @@ def write_stage4_audit_report(df: pd.DataFrame, md_path: Path = STAGE4_AUDIT_MD)
         ]
     )
     for lcol in (
+        "label_excess_ret_5d",
         "label_excess_ret_10d",
         "label_excess_ret_20d",
+        "label_open_excess_ret_5d",
         "label_open_excess_ret_10d",
         "label_open_excess_ret_20d",
+        "label_rv_5d",
         "label_rv_10d",
         "label_rv_20d",
+        "label_log_rv_5d",
         "label_log_rv_20d",
+        "label_rv_ratio_5d",
         "label_rv_ratio_20d",
     ):
         s = df[lcol].astype(float)

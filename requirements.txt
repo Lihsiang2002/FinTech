@@ -1,24 +1,24 @@
-# 資料擷取與湖倉儲存
-datasets>=2.20.0
-pyarrow>=16.0.0
-duckdb>=1.1.0
-pandas>=2.2.0
-numpy>=1.26.0
-yfinance>=0.2.50
-pandas-market-calendars>=4.4.0
+# 資料擷取與湖倉儲存（Exact Pinned Versions）
+datasets==5.2.0
+pyarrow==26.0.1
+duckdb==2.0.1
+pandas==3.1.1
+numpy==2.5.5
+yfinance==1.8.0
+pandas-market-calendars==5.6.1
 
-# 文本預處理與 API
-openai>=1.50.0
-voyageai>=0.3.0
-python-dotenv>=1.0.1
-rank-bm25>=0.2.2
+# 文本預處理與 OpenAI Batch API
+openai==3.60.0
+python-dotenv==1.2.4
+PyYAML==6.0.4
 
-# 量化建模、可解釋性與儀表板
-lightgbm>=4.5.0
-scikit-learn>=1.5.0
-shap>=0.46.0
-streamlit>=1.39.0
-plotly>=5.24.0
+# 量化建模、可解釋性與視覺化
+scikit-learn==1.9.1
+scipy==1.18.1
+lightgbm==4.7.0
+xgboost==3.4.1
+shap==0.54.1
+matplotlib==3.11.2
 
 # 測試
-pytest>=8.0.0
+pytest==9.2.0
