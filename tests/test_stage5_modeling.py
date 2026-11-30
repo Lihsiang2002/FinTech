@@ -147,3 +147,29 @@ def test_qlike_and_equity_metrics_and_backtest_cost_deduction() -> None:
     assert pytest.approx(st0["net_cum_ret"], abs=1e-12) == 0.0
     # 權重 w = 1/10 = 0.1，單邊 10 bps = 0.001，進出場各扣 0.0001 -> 累積約 -0.0002
     assert pytest.approx(st10["net_cum_ret"], abs=1e-5) == -0.0002
+
+
+def test_5d_ablation_close_only_exclusion_and_inner_tscv() -> None:
+    """驗證 5d Open(t=0) 嚴格排除所有事件日收盤特徵，且視窗內時序 CV 選優運作無誤。"""
+    exp5_mod = importlib.import_module("src.11_train_eval_5d_models")
+    cols_close = exp5_mod.resolve_5d_ablation_features("S3_full_5d", exclude_close_only=False)
+    cols_open = exp5_mod.resolve_5d_ablation_features("S3_full_5d", exclude_close_only=True)
+
+    # Close(t=0) 特徵必須存在於 cols_close，但嚴格自 cols_open 消失
+    for close_feat in ("event_day_ret", "event_day_hl_range", "event_day_abs_gap", "gap_x_tone_drop", "event_range_x_amb"):
+        assert close_feat in cols_close
+        assert close_feat not in cols_open
+    # 事前 5d 特徵必須在 Open(t=0) 保留
+    for pre_feat in ("pre_rv_5d", "pre_hl_range_5d", "amb_x_rv5"):
+        assert pre_feat in cols_open
+
+    rng = np.random.default_rng(42)
+    X = rng.normal(0, 1, (120, 6))
+    y = 0.4 * X[:, 0] - 0.3 * X[:, 1] + rng.normal(0, 0.5, 120)
+    m_r, best_a = exp5_mod.fit_select_ridge_ts(X, y, (1.0, 50.0, 500.0), n_splits=3)
+    m_e, en_a, en_l1, nnz = exp5_mod.fit_select_elasticnet_ts(X, y, (0.01, 0.1), (0.5,), n_splits=3)
+    assert best_a in (1.0, 50.0, 500.0)
+    assert en_a in (0.01, 0.1) and en_l1 == 0.5
+    assert 0 <= nnz <= 6
+    assert m_r.predict(X[:3]).shape == (3,)
+    assert m_e.predict(X[:3]).shape == (3,)

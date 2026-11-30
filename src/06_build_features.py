@@ -65,6 +65,7 @@ def prepare_macro_panel(macro_df: pd.DataFrame) -> pd.DataFrame:
 
     ann = float(np.sqrt(QUANT_CFG.trading_days_per_year))
     panel["spx_ret_1d"] = panel["spx_close"].pct_change()
+    panel["pre_spx_ret_5d"] = panel["spx_close"].pct_change(5)
     panel["pre_spx_ret_20d"] = panel["spx_close"].pct_change(20)
     panel["pre_spx_ret_60d"] = panel["spx_close"].pct_change(60)
     panel["pre_spx_ret_120d"] = panel["spx_close"].pct_change(120)
@@ -73,6 +74,7 @@ def prepare_macro_panel(macro_df: pd.DataFrame) -> pd.DataFrame:
     panel["pre_vix_close"] = panel["vix_close"]
     panel["pre_vix_chg_5d"] = panel["vix_close"] - panel["vix_close"].shift(5)
     panel["pre_vix_chg_20d"] = panel["vix_close"] - panel["vix_close"].shift(20)
+    panel["pre_vix_rv_spread"] = panel["vix_close"] / 100.0 - panel["pre_spx_rv_20d"]
     # 嚴格過去 252 交易日內之 VIX 分位數（含當日 t-1，零未來資訊）
     panel["pre_vix_pct_rank_252d"] = (
         panel["vix_close"]
@@ -104,6 +106,7 @@ def compute_stock_panels(
         [
             "date_str",
             "spx_ret_1d",
+            "pre_spx_ret_5d",
             "pre_spx_ret_20d",
             "pre_spx_ret_60d",
             "pre_spx_ret_120d",
@@ -111,6 +114,7 @@ def compute_stock_panels(
             "pre_vix_close",
             "pre_vix_chg_5d",
             "pre_vix_chg_20d",
+            "pre_vix_rv_spread",
             "pre_vix_pct_rank_252d",
             "spx_event_day_ret",
             "post_5d_date",
@@ -132,6 +136,8 @@ def compute_stock_panels(
         g = grp.sort_values("date_str").reset_index(drop=True)
         close = g["close"].astype(float)
         open_p = g["open"].astype(float)
+        high = g["high"].astype(float)
+        low = g["low"].astype(float)
         vol = g["volume"].astype(float)
         ret_1d = close.pct_change()
         spx_r = g["spx_ret_1d"].astype(float)
@@ -142,9 +148,14 @@ def compute_stock_panels(
         pre_ret_60d = close.pct_change(60)
         pre_ret_120d = close.pct_change(120)
 
+        pre_rv_5d = ret_1d.rolling(5, min_periods=5).std(ddof=1) * ann
         pre_rv_20d = ret_1d.rolling(20, min_periods=15).std(ddof=1) * ann
         pre_rv_60d = ret_1d.rolling(60, min_periods=40).std(ddof=1) * ann
         pre_rv_ratio = pre_rv_20d / pre_rv_60d.replace(0.0, np.nan)
+        pre_rv_ratio_5_20 = pre_rv_5d / pre_rv_20d.replace(0.0, np.nan)
+
+        daily_hl_range = (high - low) / close.replace(0.0, np.nan)
+        pre_hl_range_5d = daily_hl_range.rolling(5, min_periods=4).mean()
 
         dollar_vol = (close * vol).replace(0.0, np.nan)
         amihud_daily = ret_1d.abs() / dollar_vol
@@ -170,12 +181,16 @@ def compute_stock_panels(
                     "pre_ret_20d": pre_ret_20d,
                     "pre_ret_60d": pre_ret_60d,
                     "pre_ret_120d": pre_ret_120d,
+                    "pre_car_5d": pre_ret_5d - g["pre_spx_ret_5d"],
                     "pre_car_20d": pre_ret_20d - g["pre_spx_ret_20d"],
                     "pre_car_60d": pre_ret_60d - g["pre_spx_ret_60d"],
                     "pre_car_120d": pre_ret_120d - g["pre_spx_ret_120d"],
+                    "pre_rv_5d": pre_rv_5d,
                     "pre_rv_20d": pre_rv_20d,
                     "pre_rv_60d": pre_rv_60d,
+                    "pre_rv_ratio_5_20": pre_rv_ratio_5_20,
                     "pre_rv_ratio_20_60": pre_rv_ratio,
+                    "pre_hl_range_5d": pre_hl_range_5d,
                     "pre_amihud_20d": pre_amihud_20d,
                     "pre_vol_ratio_5_20": pre_vol_ratio_5_20,
                     "pre_drawdown_60d": pre_drawdown_60d,
@@ -186,6 +201,7 @@ def compute_stock_panels(
                     "pre_vix_close": g["pre_vix_close"],
                     "pre_vix_chg_5d": g["pre_vix_chg_5d"],
                     "pre_vix_chg_20d": g["pre_vix_chg_20d"],
+                    "pre_vix_rv_spread": g["pre_vix_rv_spread"],
                     "pre_vix_pct_rank_252d": g["pre_vix_pct_rank_252d"],
                 }
             )
@@ -199,6 +215,8 @@ def compute_stock_panels(
         overnight_gap = open_p / prev_close - 1.0
         intraday_reversal = close / open_p - 1.0
         event_day_vol_ratio = vol / prev_ma20_vol
+        event_day_hl_range = daily_hl_range
+        event_day_abs_gap = overnight_gap.abs()
 
         # 事後 H 日報酬：Close(t=0) -> Close(t+H)（嚴格排除 t-1->t=0 隔夜跳空）
         label_ret_5d = close.shift(-5) / close - 1.0
@@ -228,6 +246,8 @@ def compute_stock_panels(
                     "overnight_gap": overnight_gap,
                     "intraday_reversal": intraday_reversal,
                     "event_day_vol_ratio": event_day_vol_ratio,
+                    "event_day_hl_range": event_day_hl_range,
+                    "event_day_abs_gap": event_day_abs_gap,
                     "label_ret_5d": label_ret_5d,
                     "label_spx_ret_5d": g["label_spx_ret_5d"],
                     "label_excess_ret_5d": label_ret_5d - g["label_spx_ret_5d"],
@@ -383,6 +403,14 @@ def assemble_model_dataset(
     df["opt_x_sue_sign"] = df["optimism_score"] * df["sue_beat_flag"].fillna(0.0)
     df["tone_drop_x_evas"] = (-df["qa_tone_drop"]) * df["qa_evasiveness"]
 
+    # 5 日短週期多模態交互項（事前 2 欄 + 事件日背離 4 欄，嚴格零未來洩漏）
+    df["amb_x_rv5"] = df["ambiguity_score"] * df["pre_rv_5d"]
+    df["drift_x_rv5"] = df["qoq_prep_drift"] * df["pre_rv_5d"]
+    df["gap_x_tone_drop"] = df["overnight_gap"] * (-df["qa_tone_drop"])
+    df["gap_x_opt_chg"] = df["overnight_gap"] * df["opt_vs_trailing_4q_mean"]
+    df["reversal_x_evas"] = df["intraday_reversal"] * df["qa_evasiveness"]
+    df["event_range_x_amb"] = df["event_day_hl_range"] * df["ambiguity_score"]
+
     # 嚴格欄位篩選與順序（確保無多餘未受控欄位洩漏）
     all_feat_cols: List[str] = [c for cols in FEATURE_GROUPS.values() for c in cols]
     assert len(all_feat_cols) == len(set(all_feat_cols)), "FEATURE_GROUPS 存在重複特徵名！"
@@ -428,7 +456,7 @@ def write_stage4_audit_report(df: pd.DataFrame, md_path: Path = STAGE4_AUDIT_MD)
         f"- **產出時間 (UTC)**：`{datetime.now(timezone.utc).isoformat()}`",
         f"- **主特徵表路徑**：`{MODEL_DATASET_PATH}`",
         f"- **總樣本數**：`{len(df):,}` 筆（`{df['symbol'].nunique()}` 檔股票、`{df['gics_sector'].nunique()}` 個 GICS 產業、年份 `{int(df['year'].min())}–{int(df['year'].max())}`）",
-        f"- **欄位結構**：鍵值與元資料 `{len(KEY_META_COLUMNS)}` 欄 + 特徵 `{len(all_feat_cols)}` 欄（6 大特徵群組）+ 目標標籤 `{len(LABEL_COLUMNS)}` 欄 = 合計 `{df.shape[1]}` 欄",
+        f"- **欄位結構**：鍵值與元資料 `{len(KEY_META_COLUMNS)}` 欄 + 特徵 `{len(all_feat_cols)}` 欄（{len(FEATURE_GROUPS)} 大特徵群組）+ 目標標籤 `{len(LABEL_COLUMNS)}` 欄 = 合計 `{df.shape[1]}` 欄",
         f"- **EPS Surprise 配對率（±{QUANT_CFG.eps_match_max_days} 日曆日）**：**{eps_match_rate:.2f}%**（`{int(df['sue_available'].sum()):,} / {len(df):,}`）",
         f"- **嚴格樣本外保留樣本數**：2024–2025 共 `{n_post_cutoff_2024_2025}` 場（其中 2025 年 Post-Cutoff 獨立驗收集共 `{n_post_cutoff_2025}` 場）",
         f"- **防禦性驗證**：時間順序 `pre_end < event_date < post_5d < post_10d < post_20d` 100% 通過；全表零 `+/-Inf`；核心目標標籤缺失數 = `{label_na_counts['label_excess_ret_5d']}`（5d 報酬） / `{label_na_counts['label_rv_5d']}`（5d 波動率） / `{label_na_counts['label_excess_ret_20d']}`（20d 報酬） / `{label_na_counts['label_rv_20d']}`（20d 波動率）",
@@ -445,6 +473,10 @@ def write_stage4_audit_report(df: pd.DataFrame, md_path: Path = STAGE4_AUDIT_MD)
         "llm_sentiment": "Stage 3A 去識別化文本 LLM 評分與跨季差分",
         "embed_drift": "Stage 3B 去識別化區段 Embedding 語義偏移",
         "interactions": "多模態領域交互項（情緒 × 波動／硬財報）",
+        "short_quant_pre": "5d 專屬事前量價與波動結構（嚴格 <= Close(t-1)）",
+        "short_quant_event": "5d 專屬事件日振幅與跳空強度（僅 Close(t=0) 可用）",
+        "short_mm_pre": "5d 專屬事前多模態交互項（Open/Close 皆可用）",
+        "short_mm_event": "5d 專屬事件日價格與語氣背離交互項（僅 Close(t=0) 可用）",
     }
     for gname, gcols in FEATURE_GROUPS.items():
         na_rates = df[list(gcols)].isna().mean() * 100.0
@@ -484,16 +516,20 @@ def write_stage4_audit_report(df: pd.DataFrame, md_path: Path = STAGE4_AUDIT_MD)
         )
 
     # 嚴格僅在 2016-2023 訓練觀察期檢視單因子 RankIC，完全隔離 2024-2025（杜絕 Test Set Snooping！）
-    train_preview = df[df["year"] <= 2023]
+    train_preview = df[pd.to_datetime(df["event_trading_date"]).dt.year <= 2023]
     ic_rows = []
     for col in all_feat_cols:
         ic_ret = _spearman(train_preview[col], train_preview["label_excess_ret_20d"])
         ic_rv = _spearman(train_preview[col], train_preview["label_rv_20d"])
-        ic_rows.append((col, ic_ret, ic_rv))
+        ic_ret5 = _spearman(train_preview[col], train_preview["label_excess_ret_5d"])
+        ic_rv5 = _spearman(train_preview[col], train_preview["label_rv_5d"])
+        ic_rows.append((col, ic_ret, ic_rv, ic_ret5, ic_rv5))
 
-    ic_df = pd.DataFrame(ic_rows, columns=["feature", "ic_ret_20d", "ic_rv_20d"])
+    ic_df = pd.DataFrame(ic_rows, columns=["feature", "ic_ret_20d", "ic_rv_20d", "ic_ret_5d", "ic_rv_5d"])
     top_ret = ic_df.reindex(ic_df["ic_ret_20d"].abs().sort_values(ascending=False).index).head(12)
     top_rv = ic_df.reindex(ic_df["ic_rv_20d"].abs().sort_values(ascending=False).index).head(12)
+    top_ret5 = ic_df.reindex(ic_df["ic_ret_5d"].abs().sort_values(ascending=False).index).head(12)
+    top_rv5 = ic_df.reindex(ic_df["ic_rv_5d"].abs().sort_values(ascending=False).index).head(12)
 
     lines.extend(
         [
@@ -520,6 +556,30 @@ def write_stage4_audit_report(df: pd.DataFrame, md_path: Path = STAGE4_AUDIT_MD)
     )
     for idx, r in enumerate(top_rv.itertuples(index=False), 1):
         lines.append(f"| {idx} | `{r.feature}` | **{r.ic_rv_20d:+.4f}** |")
+
+    lines.extend(
+        [
+            "",
+            "### 3.3 與 5 日短週期超額報酬 (`label_excess_ret_5d`) 之 Top 12 單因子 Spearman RankIC",
+            "",
+            "| 排名 | 特徵 | Spearman RankIC (2016–2023) |",
+            "| :---: | :--- | :---: |",
+        ]
+    )
+    for idx, r in enumerate(top_ret5.itertuples(index=False), 1):
+        lines.append(f"| {idx} | `{r.feature}` | **{r.ic_ret_5d:+.4f}** |")
+
+    lines.extend(
+        [
+            "",
+            "### 3.4 與 5 日事後已實現波動率 (`label_rv_5d`) 之 Top 12 單因子 Spearman RankIC",
+            "",
+            "| 排名 | 特徵 | Spearman RankIC (2016–2023) |",
+            "| :---: | :--- | :---: |",
+        ]
+    )
+    for idx, r in enumerate(top_rv5.itertuples(index=False), 1):
+        lines.append(f"| {idx} | `{r.feature}` | **{r.ic_rv_5d:+.4f}** |")
 
     md_path.parent.mkdir(parents=True, exist_ok=True)
     md_path.write_text("\n".join(lines), encoding="utf-8")

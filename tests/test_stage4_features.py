@@ -104,14 +104,24 @@ def test_compute_stock_panels_strict_point_in_time_and_exact_rv() -> None:
 
     # 1. 事前特徵（t-1）絕不可受到 t0 的 +50% 跳空污染
     expected_pre_ret_5d = stock_close[t0 - 1] / stock_close[t0 - 6] - 1.0
+    expected_pre_car_5d = expected_pre_ret_5d - (spx_close[t0 - 1] / spx_close[t0 - 6] - 1.0)
+    expected_pre_rv_5d = float(np.std(stock_ret[t0 - 5 : t0], ddof=1) * np.sqrt(QUANT_CFG.trading_days_per_year))
     expected_pre_rv_20d = float(np.std(stock_ret[t0 - 20 : t0], ddof=1) * np.sqrt(QUANT_CFG.trading_days_per_year))
     assert pytest.approx(pre_row["pre_ret_5d"], rel=1e-10) == expected_pre_ret_5d
+    assert pytest.approx(pre_row["pre_car_5d"], rel=1e-10) == expected_pre_car_5d
+    assert pytest.approx(pre_row["pre_rv_5d"], rel=1e-10) == expected_pre_rv_5d
     assert pytest.approx(pre_row["pre_rv_20d"], rel=1e-10) == expected_pre_rv_20d
-    assert pre_row["pre_rv_20d"] < 0.60  # 若誤納 +50% 跳空，年化波動會衝破 1.5
+    assert pytest.approx(pre_row["pre_rv_ratio_5_20"], rel=1e-10) == expected_pre_rv_5d / expected_pre_rv_20d
+    assert pre_row["pre_rv_5d"] < 0.60  # 若誤納 +50% 跳空，年化波動會衝破 1.5
+    assert pre_row["pre_rv_20d"] < 0.60
+    assert pre_row["pre_hl_range_5d"] < 0.05  # t0 的巨幅跳空與日內振幅絕不可污染事前 5 日振幅
 
-    # 2. 事件日特徵精確捕捉跳空與盤中反轉
+    # 2. 事件日特徵精確捕捉跳空、振幅與盤中反轉
     assert pytest.approx(ev_row["event_day_ret"], rel=1e-10) == 0.50
     assert pytest.approx(ev_row["overnight_gap"], rel=1e-10) == 0.45
+    assert pytest.approx(ev_row["event_day_abs_gap"], rel=1e-10) == 0.45
+    expected_ev_hl = (stock_close[t0] - stock_open[t0]) / stock_close[t0]
+    assert pytest.approx(ev_row["event_day_hl_range"], rel=1e-10) == expected_ev_hl
 
     # 3. 事後 5d/10d/20d 報酬嚴格自 Close(t0) 起算（完全排除 t0 跳空）
     expected_ret_5d = stock_close[t0 + 5] / stock_close[t0] - 1.0

@@ -44,6 +44,7 @@ EMBED_DRIFT_FEATURES_PATH: Path = FEATURES_DIR / "embed_drift_features.parquet"
 SECTION_EMBEDDINGS_PATH: Path = FEATURES_DIR / "section_embeddings.parquet"
 MODEL_DATASET_PATH: Path = FEATURES_DIR / "model_dataset.parquet"
 OOS_PREDICTIONS_PATH: Path = FEATURES_DIR / "oos_predictions.parquet"
+OOS_PREDICTIONS_5D_PATH: Path = FEATURES_DIR / "oos_predictions_5d_exp.parquet"
 
 OUTPUTS_DIR: Path = PROJECT_ROOT / "outputs"
 STAGE5_FIGURES_DIR: Path = OUTPUTS_DIR / "figures"
@@ -60,6 +61,8 @@ STAGE5_METRICS_JSON: Path = OUTPUTS_DIR / "stage5_ablation_metrics.json"
 STAGE5_REPORT_MD: Path = OUTPUTS_DIR / "stage5_results_report.md"
 STAGE5_5D_METRICS_JSON: Path = OUTPUTS_DIR / "stage5_5d_ablation_metrics.json"
 STAGE5_5D_REPORT_MD: Path = OUTPUTS_DIR / "stage5_5d_results_report.md"
+STAGE5_5D_EXP_METRICS_JSON: Path = OUTPUTS_DIR / "stage5_5d_exp_metrics.json"
+STAGE5_5D_EXP_REPORT_MD: Path = OUTPUTS_DIR / "stage5_5d_exp_report.md"
 
 ENV_FILE_CANDIDATES: Tuple[Path, ...] = (
     PROJECT_ROOT / "config.env",
@@ -341,7 +344,38 @@ FEATURE_GROUPS: Dict[str, Tuple[str, ...]] = {
         "opt_x_sue_sign",
         "tone_drop_x_evas",
     ),
+    # 5 日短週期專屬事前量價特徵（嚴格 <= Close(t-1)，Open/Close 皆可用）
+    "short_quant_pre": (
+        "pre_rv_5d",
+        "pre_rv_ratio_5_20",
+        "pre_car_5d",
+        "pre_hl_range_5d",
+        "pre_vix_rv_spread",
+    ),
+    # 5 日短週期專屬事件日微結構特徵（僅 Close(t=0) 進場可用）
+    "short_quant_event": (
+        "event_day_hl_range",
+        "event_day_abs_gap",
+    ),
+    # 5 日短週期事前多模態交互項（Open/Close 皆可用）
+    "short_mm_pre": (
+        "amb_x_rv5",
+        "drift_x_rv5",
+    ),
+    # 5 日短週期事件日多模態背離交互項（僅 Close(t=0) 進場可用）
+    "short_mm_event": (
+        "gap_x_tone_drop",
+        "gap_x_opt_chg",
+        "reversal_x_evas",
+        "event_range_x_amb",
+    ),
 }
+
+CLOSE_ONLY_FEATURE_GROUPS: Tuple[str, ...] = (
+    "event_day_close_only",
+    "short_quant_event",
+    "short_mm_event",
+)
 
 LABEL_COLUMNS: Tuple[str, ...] = (
     "label_ret_5d",
@@ -454,6 +488,139 @@ class ModelSettings:
     vol_overlay_scale: float = 0.50
 
 
+ABLATION_SETS_5D: Dict[str, Tuple[str, ...]] = {
+    "S0_quant_5d": (
+        "market_pre",
+        "hard_event",
+        "event_day_close_only",
+        "short_quant_pre",
+        "short_quant_event",
+    ),
+    "S1_plus_llm_5d": (
+        "market_pre",
+        "hard_event",
+        "event_day_close_only",
+        "short_quant_pre",
+        "short_quant_event",
+        "llm_sentiment",
+    ),
+    "S1b_llm_short_mm_5d": (
+        "market_pre",
+        "hard_event",
+        "event_day_close_only",
+        "short_quant_pre",
+        "short_quant_event",
+        "llm_sentiment",
+        "short_mm_pre",
+        "short_mm_event",
+    ),
+    "S2_plus_embed_5d": (
+        "market_pre",
+        "hard_event",
+        "event_day_close_only",
+        "short_quant_pre",
+        "short_quant_event",
+        "llm_sentiment",
+        "embed_drift",
+    ),
+    "S3_full_5d": (
+        "market_pre",
+        "hard_event",
+        "event_day_close_only",
+        "short_quant_pre",
+        "short_quant_event",
+        "llm_sentiment",
+        "embed_drift",
+        "interactions",
+        "short_mm_pre",
+        "short_mm_event",
+    ),
+}
+
+
+@dataclass(frozen=True)
+class Model5DSettings:
+    """5 日短週期專屬建模參數（僅於各折訓練視窗內時序交叉驗證選優，零測試集調參）。"""
+
+    random_seed: int = 42
+    inner_ts_splits: int = 4
+    embed_svd_components_per_section: int = 4
+    ridge_ret_alpha_grid: Tuple[float, ...] = (50.0, 150.0, 500.0, 1500.0, 5000.0)
+    ridge_vol_alpha_grid: Tuple[float, ...] = (5.0, 15.0, 50.0, 150.0, 500.0)
+    enet_ret_alphas: Tuple[float, ...] = (0.0005, 0.001, 0.003, 0.008, 0.02)
+    enet_vol_alphas: Tuple[float, ...] = (0.002, 0.005, 0.015, 0.04, 0.10)
+    enet_l1_ratios: Tuple[float, ...] = (0.15, 0.50, 0.85)
+    huber_alpha_grid: Tuple[float, ...] = (10.0, 50.0, 200.0, 1000.0)
+    lgb_ret_5d_params: Dict[str, object] = field(
+        default_factory=lambda: {
+            "objective": "huber",
+            "n_estimators": 140,
+            "learning_rate": 0.025,
+            "max_depth": 2,
+            "num_leaves": 4,
+            "min_child_samples": 60,
+            "subsample": 0.75,
+            "subsample_freq": 1,
+            "colsample_bytree": 0.60,
+            "reg_alpha": 2.0,
+            "reg_lambda": 10.0,
+            "random_state": 42,
+            "n_jobs": 4,
+            "verbose": -1,
+        }
+    )
+    xgb_ret_5d_params: Dict[str, object] = field(
+        default_factory=lambda: {
+            "objective": "reg:pseudohubererror",
+            "n_estimators": 140,
+            "learning_rate": 0.025,
+            "max_depth": 2,
+            "min_child_weight": 50,
+            "subsample": 0.75,
+            "colsample_bytree": 0.60,
+            "reg_alpha": 2.0,
+            "reg_lambda": 10.0,
+            "random_state": 42,
+            "n_jobs": 4,
+            "verbosity": 0,
+        }
+    )
+    lgb_vol_5d_params: Dict[str, object] = field(
+        default_factory=lambda: {
+            "objective": "regression",
+            "n_estimators": 180,
+            "learning_rate": 0.025,
+            "max_depth": 3,
+            "num_leaves": 8,
+            "min_child_samples": 40,
+            "subsample": 0.80,
+            "subsample_freq": 1,
+            "colsample_bytree": 0.75,
+            "reg_alpha": 1.0,
+            "reg_lambda": 5.0,
+            "random_state": 42,
+            "n_jobs": 4,
+            "verbose": -1,
+        }
+    )
+    xgb_vol_5d_params: Dict[str, object] = field(
+        default_factory=lambda: {
+            "objective": "reg:squarederror",
+            "n_estimators": 180,
+            "learning_rate": 0.025,
+            "max_depth": 3,
+            "min_child_weight": 35,
+            "subsample": 0.80,
+            "colsample_bytree": 0.75,
+            "reg_alpha": 1.0,
+            "reg_lambda": 5.0,
+            "random_state": 42,
+            "n_jobs": 4,
+            "verbosity": 0,
+        }
+    )
+
+
 DATA_CFG = DataSettings()
 MARKET_ETL_CFG = MarketETLSettings()
 CLEAN_CFG = CleanSettings()
@@ -462,6 +629,7 @@ EMBED_CFG = EmbedSettings()
 PROBE_CFG = ProbeSettings()
 QUANT_CFG = QuantSettings()
 MODEL_CFG = ModelSettings()
+MODEL_5D_CFG = Model5DSettings()
 
 
 def ensure_project_dirs() -> None:
