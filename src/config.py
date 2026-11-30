@@ -699,6 +699,10 @@ class StrategySettings:
     target_vol_long_only: float = 0.12  # Long-Only 組合目標年化波動 12%
     vol_target_lookback_days: int = 20  # 組合已實現波動估計回看天數（嚴格 <= t-1）
     vol_target_min_scale: float = 0.35  # 恐慌期最低總曝險下限
+    # 修正版（保留高波動 PEAD Alpha，採溫和縮倉而非一刀切踢除）集中參數
+    soft_shock_5d_scale: float = 0.50  # 5d 預測波動 >= P85 時縮減至半倉（保留 Alpha 同時腰斬首週衝擊）
+    soft_vol_20d_quantile: float = 0.85  # 20d 預測波動溫和降權門檻（P85）
+    soft_vol_20d_scale: float = 0.70  # 20d 預測波動 >= P85 時溫和降權至 0.70x（雙重觸發則為 0.35x）
 
 
 STRAT_CFG = StrategySettings()

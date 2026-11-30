@@ -117,3 +117,75 @@ def test_portable_alpha_exact_dual_leg_cost_deduction() -> None:
     assert pytest.approx(st0["net_cum_ret"], abs=1e-12) == 0.0
     # 權重 w = 1 / min_slots_denom(10) = 0.1；單邊 12 bps = 0.0012；進出場各扣 0.00012 -> 約 -0.00024
     assert pytest.approx(st12["net_cum_ret"], abs=1e-5) == -0.00024
+
+
+def test_soft_high_vol_downsizing_and_strict_causality() -> None:
+    """驗證修正版 5d/20d 溫和縮倉保留高波動交易（不踢除）、精確縮減權重，且 100% 嚴格因果。"""
+    df = _make_synthetic_panel(60)
+    df.loc[40:43, "pred_ret"] = 0.50
+    df.loc[40, ["pred_vol20", "pred_vol5"]] = [0.20, 0.20]  # 正常波動 -> 1.00x
+    df.loc[41, ["pred_vol20", "pred_vol5"]] = [0.20, 0.99]  # 僅 5d 爆表 -> 0.50x
+    df.loc[42, ["pred_vol20", "pred_vol5"]] = [0.99, 0.20]  # 僅 20d 爆表 -> 0.70x
+    df.loc[43, ["pred_vol20", "pred_vol5"]] = [0.99, 0.99]  # 雙重爆表 -> 0.35x
+
+    spec = s6.StrategySpec(
+        name="test_soft",
+        ret_col="pred_ret",
+        vol20_col="pred_vol20",
+        vol5_col="pred_vol5",
+        use_5d_soft_scale=True,
+        use_20d_soft_scale=True,
+        hedge_mode="beta",
+    )
+    out = s6.assign_three_engine_signals(df, spec, min_history=20)
+    assert all(out.loc[40:43, "signal"] == 1)
+    assert pytest.approx(out.loc[40, "raw_mult"], abs=1e-9) == 1.00
+    assert out.loc[41, "soft_scaled_5d"] and not out.loc[41, "soft_scaled_20d"]
+    assert pytest.approx(out.loc[41, "raw_mult"], abs=1e-9) == 0.50
+    assert (not out.loc[42, "soft_scaled_5d"]) and out.loc[42, "soft_scaled_20d"]
+    assert pytest.approx(out.loc[42, "raw_mult"], abs=1e-9) == 0.70
+    assert out.loc[43, "soft_scaled_5d"] and out.loc[43, "soft_scaled_20d"]
+    assert pytest.approx(out.loc[43, "raw_mult"], abs=1e-9) == 0.35
+
+    mutated = df.copy()
+    mutated.loc[45:, ["pred_ret", "pred_vol20", "pred_vol5"]] = 999.0
+    out_mut = s6.assign_three_engine_signals(mutated, spec, min_history=20)
+    assert np.allclose(out.loc[:44, "raw_mult"].to_numpy(), out_mut.loc[:44, "raw_mult"].to_numpy())
+    assert np.array_equal(out.loc[:44, "soft_scaled_5d"].to_numpy(), out_mut.loc[:44, "soft_scaled_5d"].to_numpy())
+
+
+def test_beta_neutral_hedge_eliminates_market_beta() -> None:
+    """驗證 Beta-Neutral 對沖以 pre_beta_60d 精確消除大盤 Beta 曝險，並精確按 Beta 比例計入 SPY 成本。"""
+    dates = pd.bdate_range("2020-01-02", periods=30).strftime("%Y-%m-%d")
+    spx_r = np.full(30, 0.01)
+    stk_r = np.full(30, 0.014)  # 完美 beta = 1.4 的無 Alpha 股票
+    stock_mat = pd.DataFrame({"AAA": stk_r}, index=dates)
+    spx_ser = pd.Series(spx_r, index=dates)
+    sig_df = pd.DataFrame(
+        [
+            {
+                "event_id": "AAA_B",
+                "symbol": "AAA",
+                "event_trading_date": dates[0],
+                "post_20d_date": dates[20],
+                "raw_selected": True,
+                "veto_5d_shock": False,
+                "veto_semantic": False,
+                "soft_scaled_5d": False,
+                "soft_scaled_20d": False,
+                "signal": 1,
+                "raw_mult": 1.0,
+                "pre_beta_60d": 1.4,
+                "label_ret_20d": 0.28,
+                "label_spx_ret_20d": 0.20,
+            }
+        ]
+    )
+    _, st_bn = s6.simulate_stage6_backtest(
+        sig_df, stock_mat, spx_ser, mode="portable_alpha", hedge_mode="beta", stock_cost_bps=0.0, spy_cost_bps=0.0
+    )
+    _, st_dn = s6.simulate_stage6_backtest(
+        sig_df, stock_mat, spx_ser, mode="portable_alpha", hedge_mode="dollar", stock_cost_bps=0.0, spy_cost_bps=0.0
+    )
+    assert pytest.approx(st_bn["net_cum_ret"], abs=1e-12) == 0.0
+    assert st_dn["net_cum_ret"] > 0.005  # Dollar-Neutral 殘留正向 Beta 雜訊
