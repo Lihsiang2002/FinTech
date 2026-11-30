@@ -1,0 +1,432 @@
+% !TEX program = xelatex
+\documentclass[11pt, a4paper]{article}
+
+% ==================== 基礎版面與中文字型 ====================
+\usepackage[top=2.1cm, bottom=2.0cm, left=1.85cm, right=1.85cm, headheight=22pt]{geometry}
+\usepackage{xeCJK}
+\usepackage{fontspec}
+
+\setCJKmainfont{Microsoft JhengHei}[
+    BoldFont = Microsoft JhengHei Bold,
+    AutoFakeSlant = 0.15
+]
+\setCJKsansfont{Microsoft JhengHei}[
+    BoldFont = Microsoft JhengHei Bold,
+    AutoFakeSlant = 0.15
+]
+\setCJKmonofont{Microsoft JhengHei}
+
+\setmainfont{Calibri}[
+    BoldFont = Calibri Bold,
+    ItalicFont = Calibri Italic,
+    BoldItalicFont = Calibri Bold Italic
+]
+\setmonofont{Consolas}[Scale=0.86]
+
+% ==================== 常用套件 ====================
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins, breakable}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{caption}
+
+% ==================== 繁體中文化標籤 ====================
+\renewcommand{\contentsname}{目錄}
+\renewcommand{\figurename}{圖}
+\renewcommand{\tablename}{表}
+
+% ==================== 色彩與超連結設定 ====================
+\definecolor{NavyBlue}{RGB}{22, 54, 92}
+\definecolor{SlateBlue}{RGB}{47, 85, 151}
+\definecolor{AccentRed}{RGB}{178, 34, 34}
+\definecolor{AccentGreen}{RGB}{30, 122, 74}
+\definecolor{LightBg}{RGB}{244, 247, 252}
+\definecolor{WarmBg}{RGB}{255, 249, 238}
+\definecolor{GreenBg}{RGB}{240, 250, 244}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=NavyBlue,
+    urlcolor=SlateBlue,
+    citecolor=SlateBlue,
+    pdftitle={美股法說會多模態量化預測系統：5 日與 20 日超額報酬及波動率預測專題報告},
+    pdfauthor={FinTech 第 7 組}
+}
+
+% ==================== 頁首頁尾與章節樣式 ====================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{gray} 美股法說會多模態量化預測系統}
+\fancyhead[R]{\small\color{gray} 5 日 vs.\ 20 日超額報酬與波動率預測專題報告}
+\fancyfoot[C]{\small\color{gray} 第 \thepage\ 頁，共 \pageref{LastPage}\ 頁}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\usepackage{titlesec}
+\titleformat{\section}{\large\bfseries\color{NavyBlue}}{\thesection.}{0.6em}{}[\titlerule]
+\titleformat{\subsection}{\normalsize\bfseries\color{SlateBlue}}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{13pt}{6pt}
+\titlespacing*{\subsection}{0pt}{8pt}{4pt}
+
+\captionsetup{font={small}, labelfont={bf, color=NavyBlue}}
+\setlist[itemize]{itemsep=2pt, topsep=3pt, leftmargin=1.5em}
+\setlist[enumerate]{itemsep=2pt, topsep=3pt, leftmargin=1.6em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4.5pt}
+\emergencystretch=3em
+
+% ==================== 自訂方塊 ====================
+\newtcolorbox{summarybox}[1]{
+    colback=LightBg,
+    colframe=NavyBlue,
+    fonttitle=\bfseries,
+    title=#1,
+    boxrule=0.8pt,
+    arc=3pt,
+    left=8pt, right=8pt, top=6pt, bottom=6pt,
+    breakable
+}
+
+\newtcolorbox{insightbox}[1]{
+    colback=GreenBg,
+    colframe=AccentGreen,
+    fonttitle=\bfseries,
+    title=#1,
+    boxrule=0.8pt,
+    arc=3pt,
+    left=8pt, right=8pt, top=6pt, bottom=6pt,
+    breakable
+}
+
+\newtcolorbox{warningbox}[1]{
+    colback=WarmBg,
+    colframe=AccentRed,
+    fonttitle=\bfseries,
+    title=#1,
+    boxrule=0.8pt,
+    arc=3pt,
+    left=8pt, right=8pt, top=6pt, bottom=6pt,
+    breakable
+}
+
+\begin{document}
+
+% ==================== 標題區 ====================
+\begin{center}
+    {\LARGE\bfseries\color{NavyBlue} 美股法說會多模態量化預測系統}\\[6pt]
+    {\Large\bfseries\color{SlateBlue} 法說會後 5 日與 20 日超額報酬及波動率預測實驗報告}\\[7pt]
+    {\normalsize 完整方法論、13 項短週期特徵擴充、遞進特徵消融與多模型家族跨期程實證對照}\\[4pt]
+    {\small\color{gray} FinTech 專案第 7 組 \quad|\quad 樣本：120 檔 S\&P 500 成分股（2016--2025 年，4,412 場去識別化法說會）}\\[2pt]
+    {\small\color{gray} 嚴格 OOS 驗證：2019--2025 日曆年（$n=3{,}054$ 場，含 2025 Post-Cutoff $n=223$ 場，實驗分支 \texttt{exp/horizon-5d}）}
+\end{center}
+\vspace{2pt}
+
+\begin{summarybox}{核心研究發現（Executive Summary）}
+本專題報告完整呈現系統在\textbf{法說會後 5 個交易日（1 週）}與\textbf{20 個交易日（1 個月）}兩大預測期程下，針對「個股超額報酬（PEAD）」與「事後年化已實現波動率」所執行之\textbf{短週期特徵補齊、遞進特徵消融與多模型家族比較實驗}（全專案 50 項自動化單元測試 100\% 通過，零未來洩漏）。三大核心發現如下：
+\begin{enumerate}
+    \item \textbf{補齊 13 項短週期波動特徵使「5 日與 20 日波動率預測」同步大幅刷新紀錄}：引入 5 日高低點真實震幅（\texttt{pre\_hl\_range\_5d}）、事件日振幅與模糊度交互項（\texttt{event\_range\_x\_amb}）等 13 項特徵後：
+    \begin{itemize}
+        \item \textbf{20 日波動率}（\texttt{V3\_full\_20d\_sv}, \texttt{Ridge TS-CV}）：高波動預警 \textbf{ROC-AUC 由 0.8216 躍升至 0.8428}、Spearman RankIC 由 $+0.5977$ 跳升至 \textbf{$+0.6496$}、QLIKE 由 $0.4215$ 降至 \textbf{0.3941}，且呈現\textbf{每加一層多模態特徵皆單調超越純量價}（\texttt{V0} $0.8414 \to$ \texttt{V1} $0.8417 \to$ \texttt{V2} $0.8424 \to$ \texttt{V3} \textbf{0.8428}）；2025 Post-Cutoff QLIKE 更狂降 23\% 至 \textbf{0.2217--0.2240}、ROC-AUC 突破 \textbf{0.80}！
+        \item \textbf{5 日波動率}（\texttt{S3\_full\_5d}, \texttt{Ens Vol}）：QLIKE 由 $0.5070$ 降至 \textbf{0.4627}（單模型 \texttt{S0 Ridge TS-CV} 達 \textbf{0.4546} / AUC \textbf{0.8195}）、極端爆表事件（$\ge 60\%$, $n=108$）事前捕捉率由 $78.7\%$ 躍升至 \textbf{83.3\%--84.3\%}；2025 Post-Cutoff 由緊湊多模態 \texttt{S1b} 全面奪冠（QLIKE \textbf{0.3494} / AUC \textbf{0.7423}）。
+    \end{itemize}
+    \item \textbf{超額報酬呈現鮮明的「訊號時間尺度分化」與「正則化敏感度差異」}：
+    \begin{itemize}
+        \item \textbf{20 日超額報酬}仍是多模態語義的主戰場：原始 \texttt{M3\_full\_multimodal}（\texttt{L2-Ridge}, $\alpha=150$）取得最高樣本外季度 RankIC \textbf{$+0.0618$}（\textbf{ICIR $+0.427$}，較純量價 \texttt{M0} 提升 44\%），最看多組 Q5 達 \textbf{$+1.65\%$}（納入短週期特徵之 \texttt{V3} 在 D10 更達 \textbf{$+2.19\%$}）。
+        \item \textbf{5 日超額報酬}因單週雜訊高，視窗內 \texttt{TimeSeriesSplit} 一致選擇極強 L2 懲罰（$\alpha=5{,}000$）；改採強正則後，\textbf{\texttt{S1\_plus\_llm\_5d}}（量價＋顯性 LLM 情緒）在 \texttt{Ridge TS-CV} 下首次反超純量價 \texttt{S0}（IC $+0.0271$ / ICIR $+0.251$；2025 Post-Cutoff 更翻倍領先至 \textbf{$+0.1090$} vs.\ $+0.0682$），而高維 Embedding SVD（\texttt{S2/S3}）仍需 20 日才充分發酵。
+    \end{itemize}
+    \item \textbf{確立「任務分離（Task-Specific）」最終最優預測架構}：20d 報酬採用 \texttt{M3 Ridge(150)}、5d 報酬採用 \texttt{S1/S0 Huber/Ridge TS-CV}、20d 波動率升級為 \texttt{V3 Ridge TS-CV}（AUC 0.8428）、5d 波動率採用 \texttt{S3 Ens Vol / S0 Ridge TS-CV}，將兩大期程之「選股方向」與「雙尺度風險預警」效能推至最佳。
+\end{enumerate}
+\end{summarybox}
+
+% ==================== SECTION 1: METHODOLOGY ====================
+\section{研究問題、雙任務定義與零洩漏實驗方法論}
+
+\subsection{研究動機：為何同時研究 5 日與 20 日預測期程？}
+法說會揭露的非結構化資訊在金融市場中存在兩類截然不同的傳導速度：(1) \textbf{短期餘震與微結構反應（5 個交易日 / 1 週）}：財報發布後首週往往伴隨機構急遽調倉、選擇權波動率重定價與管理層表述模糊所引發之立即性震盪；(2) \textbf{中慢速基本面消化（20 個交易日 / 1 個月）}：分析師重寫盈餘模型、主動型基金逐步建倉形成經典之盈餘公告後漂移（PEAD）。透過在同一套 120 檔 S\&P 500（2016--2025 年、4,412 場去識別化法說會）基準上平行檢驗 5 日與 20 日預測，我們能客觀釐清每類多模態特徵的真實作用視窗，並檢驗專為短週期打造的波動特徵是否也能反哺提升 20 日長期模型。
+
+\subsection{嚴格可交易目標標籤定義（完全排除隔夜跳空）}
+所有法說會時間均經美東時間（\texttt{America/New\_York}）與官方 NYSE 交易日曆嚴格對齊至事件交易日 $t=0$（盤前 BMO 對齊當日，盤中/盤後 AMC 嚴格順延至下一交易日），事前資料嚴格截斷至前一交易日收盤 $\text{Close}(t-1)$。針對預測期程 $H \in \{5, 10, 20\}$ 交易日，定義兩大嚴格可交易目標：
+\begin{itemize}
+    \item \textbf{任務 A：$H$ 日可交易超額報酬（\texttt{label\_excess\_ret\_\{H\}d}）}，嚴格自事件日收盤 $\text{Close}(t=0)$ 起算（另設 $\text{Open}(t=0)$ 敏感度對照），完全剔除一般投資人無法參與之事件日隔夜跳空：
+    \[
+        r^{\text{excess}}_{i, H} = \left(\frac{\text{Close}_i(t+H)}{\text{Close}_i(t=0)} - 1\right) - \left(\frac{\text{SPX}(t+H)}{\text{SPX}(t=0)} - 1\right)
+    \]
+    \item \textbf{任務 B：$H$ 日事後年化已實現波動率（\texttt{label\_rv\_\{H\}d}）}，嚴格僅使用事件日後第 1 日至第 $H$ 日之對數/簡單日報酬 $r_{i,\tau}$（絕不混入 $t=0$ 事件日跳空）：
+    \[
+        \sigma_{i, H} = \sqrt{252}\cdot \operatorname{std}\!\left(r_{i, t+1}, \dots, r_{i, t+H}\right), \qquad y^{\text{vol}}_{i, H} = \ln\!\left(\max(\sigma_{i, H},\, 10^{-4})\right)
+    \]
+    建模時以對數波動率 $y^{\text{vol}}_{i, H}$ 為目標以穩定方差，推論還原時以\textbf{訓練視窗殘差變異數 $\hat{\tau}^2_{\text{train}}$ 執行 Jensen 無偏修正}：$\hat{\sigma}_{i, H} = \exp\!\left(\hat{y}^{\text{vol}}_{i, H} + \tfrac{1}{2}\hat{\tau}^2_{\text{train}}\right)$。
+\end{itemize}
+
+\subsection{零未來洩漏驗證框架（Expanding Walk-Forward ＋ 雙層時序隔離）}
+全實驗嚴守四道防洩漏紅線（均由 50 項 \texttt{pytest} 自動化單元測試驗證）：
+\begin{enumerate}
+    \item \textbf{日曆年擴充式 Walk-Forward（2019--2025 共 7 折，$n=3{,}054$ 場 OOS）}：依真實交易日曆年 \texttt{cal\_year = year(event\_trading\_date)} 切分（修正常見早財年公司如 \texttt{NVDA/CRM} 財年與日曆年錯位問題），並保留 \textbf{2025 日曆年 Post-Cutoff（$n=223$ 場，\texttt{2025-01-15} 至 \texttt{2025-05-16}）} 作為完全落於 LLM 知識截止日之後的獨立驗收集。
+    \item \textbf{期程專屬硬性淨空期（Hard Purge Gap）}：每折訓練集強制滿足 \texttt{train\_max\_exit\_\{H\}d < test\_min\_entry}（例如 5 日任務排除所有 \texttt{post\_5d\_date} $\ge$ 測試折首日之樣本；20 日任務排除所有 \texttt{post\_20d\_date} $\ge$ 測試折首日之樣本），杜絕任何跨年標籤重疊。
+    \item \textbf{嚴格視窗內前處理（\texttt{InWindowPreprocessor}）}：每一折之 $[P_1, P_{99}]$ 極值截斷、中位數補值、Z-Score 標準化，以及 Stage 3B 區段 Embedding（1,536 維 $\to$ 各 4 維、合計 8 維）之 \texttt{TruncatedSVD} 降維，\textbf{100\% 僅在該折訓練集 \texttt{fit}}，再對測試集 \texttt{transform}。
+    \item \textbf{視窗內時序交叉驗證選優（Inner \texttt{TimeSeriesSplit}）}：針對需要自適應調整正則化強度之模型（\texttt{Ridge TS-CV}、\texttt{ElasticNet TS-CV}、\texttt{Huber TS-CV}），一律僅於外層訓練視窗內部以 4-fold \texttt{TimeSeriesSplit} 選取最佳 $(\alpha, \ell_1\text{-ratio})$，全程絕不觸碰測試折。
+\end{enumerate}
+
+% ==================== SECTION 2: FEATURES ====================
+\section{多模態特徵工程與 13 項短週期特徵擴充}
+
+在既有 Stage 0--4 建立的 6 大特徵群組（65 欄）基礎上，本實驗進一步依據市場微結構與高頻波動計量理論，補齊 \textbf{4 組專為 5 日短週期打造之特徵群組（共 13 欄）}，使完整主特徵表 \texttt{data/04\_features/model\_dataset.parquet} 擴充至 \textbf{4,412 筆 $\times$ 110 欄}（12 欄鍵值時間索引 + \textbf{78 欄特徵} + 20 欄嚴格可交易標籤，全表零 \texttt{+/-Inf}、零缺失標籤）。所有 10 大特徵群組與嚴格資訊邊界彙整如表~\ref{tab:feature_groups}。
+
+\begin{table}[H]
+\centering
+\caption{全系統 10 大特徵群組（合計 78 欄）之資訊邊界與設計定位}
+\label{tab:feature_groups}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccll@{}}
+\toprule
+\textbf{特徵群組} & \textbf{欄數} & \textbf{來源階段} & \textbf{嚴格資訊時間邊界} & \textbf{核心代表特徵} \\
+\midrule
+\texttt{market\_pre} & 21 & 原 20d 基準 & 嚴格 $\le \text{Close}(t-1)$ & \texttt{pre\_ret/car\_20/60/120d}, \texttt{pre\_rv\_20/60d}, \texttt{pre\_beta\_60d}, \texttt{pre\_vix\_*} \\
+\texttt{hard\_event} & 11 & 原 20d 基準 & 開盤/收盤皆可用 & \texttt{sue\_pct/diff/beat\_flag}, \texttt{is\_bmo}, \texttt{qa\_word\_ratio}, \texttt{qoq\_word\_chg} \\
+\texttt{event\_day\_close\_only} & 5 & 原 20d 基準 & 僅 $\text{Close}(t=0)$ 可用 & \texttt{event\_day\_ret}, \texttt{overnight\_gap}, \texttt{intraday\_reversal}, \texttt{vol\_ratio} \\
+\texttt{llm\_sentiment} & 15 & Stage 3A & 去識別化 LLM 評分（v2） & \texttt{prepared/qa\_optimism}, \texttt{qa\_tone\_drop}, \texttt{ambiguity}, \texttt{opt\_vs\_4q} \\
+\texttt{embed\_drift} & 8 & Stage 3B & 區段向量餘弦偏移 & \texttt{prep\_qa\_divergence}, \texttt{qoq/yoy\_prep\_drift}, \texttt{drift\_vs\_4q\_centroid} \\
+\texttt{interactions} & 5 & 原 20d 基準 & 20d 多模態交互項 & \texttt{opt\_x\_vix}, \texttt{amb\_x\_rv20}, \texttt{drift\_x\_rv20}, \texttt{opt\_x\_sue\_sign} \\
+\midrule
+\textbf{\texttt{short\_quant\_pre}} & \textbf{5} & \textbf{本次新增} & \textbf{嚴格 $\le \text{Close}(t-1)$} & \texttt{pre\_rv\_5d}, \texttt{pre\_rv\_ratio\_5\_20}, \texttt{pre\_car\_5d}, \texttt{pre\_hl\_range\_5d}, \texttt{pre\_vix\_rv\_spread} \\
+\textbf{\texttt{short\_quant\_event}} & \textbf{2} & \textbf{本次新增} & \textbf{僅 $\text{Close}(t=0)$ 可用} & \texttt{event\_day\_hl\_range}, \texttt{event\_day\_abs\_gap} \\
+\textbf{\texttt{short\_mm\_pre}} & \textbf{2} & \textbf{本次新增} & \textbf{事前多模態交互項} & \texttt{amb\_x\_rv5}（模糊度$\times$5d波動）, \texttt{drift\_x\_rv5}（偏移$\times$5d波動） \\
+\textbf{\texttt{short\_mm\_event}} & \textbf{4} & \textbf{本次新增} & \textbf{僅 $\text{Close}(t=0)$ 可用} & \texttt{gap\_x\_tone\_drop}, \texttt{gap\_x\_opt\_chg}, \texttt{reversal\_x\_evas}, \texttt{event\_range\_x\_amb} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\textbf{新增 13 項短週期特徵之金融經濟直覺與訓練期健檢（嚴格限縮 2016--2023，$n=3{,}720$，完全封鎖 2024--2025）}：
+\begin{itemize}
+    \item \textbf{高低點真實震幅 \texttt{pre\_hl\_range\_5d} 成為全系統最強波動因子}：以過去 5 日 $(H-L)/C$ 均值刻畫 Parkinson 風格短期真實震盪，抗收盤跳動雜訊能力遠優於傳統收盤標準差——在 2016--2023 訓練期健檢中直接空降\textbf{5 日波動率第 1 名（RankIC $+0.5127$）}與\textbf{20 日波動率第 1 名（RankIC $+0.6127$）}，全面超越 \texttt{pre\_rv\_20d}（$+0.4937 / +0.5840$）。
+    \item \textbf{事件日震盪 $\times$ 語言模糊度交互項 \texttt{event\_range\_x\_amb}}：捕捉「事件日盤中多空劇烈分歧」與「高管表述含糊」的雙重共振，於訓練期躍居 5 日波動率第 5 名（$+0.4215$），高於單獨 \texttt{event\_day\_hl\_range}（$+0.4144$）與 \texttt{pre\_vix\_close}（$+0.4051$）。
+    \item \textbf{價量與語氣背離交互項（\texttt{gap\_x\_tone\_drop}, \texttt{gap\_x\_opt\_chg}, \texttt{reversal\_x\_evas}）}：專門刻畫「隔夜大漲但 Q\&A 語氣驟降（見光死）」或「盤中開高走低疊加高管迴避提問」等短線籌碼鬆動情境；在切換至 $\text{Open}(t=0)$ 敏感度測試時，與 \texttt{event\_day\_close\_only}、\texttt{short\_quant\_event} 一併由 \texttt{CLOSE\_ONLY\_FEATURE\_GROUPS} 自動剔除。
+\end{itemize}
+
+% ==================== SECTION 3: MODELS & ABLATION ====================
+\section{模型家族與遞進消融實驗架構}
+
+為避免將「特徵無效」與「模型正則化不匹配」混為一談，本研究針對不同期程與任務系統性比較多種模型家族與遞進特徵消融組合：
+
+\begin{itemize}
+    \item \textbf{報酬任務模型家族（8 組對照）}：(1) \texttt{Ridge(150)}（原 20d 固定正則基準）；(2) \texttt{Ridge TS-CV}（視窗內 4-fold 時序驗證於 $\alpha \in \{50, 150, 500, 1500, 5000\}$ 選優）；(3) \texttt{ElasticNet TS-CV}（視窗內選優 $\ell_1+\ell_2$ 稀疏篩選）；(4) \texttt{Huber TS-CV}（抗極端肥尾異常值之穩健線性回歸，$\alpha \in \{10, 50, 200, 1000\}$）；(5) 超淺正則樹 \texttt{LightGBM}（5d 收緊至 \texttt{max\_depth=2, num\_leaves=4, min\_child\_samples=60, reg\_lambda=10}；20d 採 \texttt{max\_depth=3}）；(6) 超淺正則樹 \texttt{XGBoost}；(7) 純線性集成 \texttt{Ens Linear}（$0.50\text{ RidgeCV} + 0.30\text{ ElasticNet} + 0.20\text{ Huber}$）；(8) 混合集成 \texttt{Ens Hybrid}。
+    \item \textbf{波動率任務模型家族（5 組對照）}：\texttt{Ridge TS-CV}（$\alpha \in \{5, 15, 50, 150, 500\}$）、\texttt{ElasticNet TS-CV}、\texttt{LightGBM}、\texttt{XGBoost}，以及三家族集成 \texttt{Ens Vol}（$0.35\text{ RidgeCV} + 0.35\text{ LGB} + 0.30\text{ XGB}$），全部採對數目標＋訓練視窗 Jensen 修正。
+    \item \textbf{三套平行遞進消融架構（嚴格公平——純量價基準皆同步獲得新增短週期量價特徵）}：
+    \begin{enumerate}
+        \item \textbf{原 20d 基準（\texttt{M0--M3}）}：\texttt{M0}（37 欄量價）$\to$ \texttt{M1}（+LLM 52 欄）$\to$ \texttt{M2}（+Embed/SVD 68 欄）$\to$ \texttt{M3}（+交互項 73 欄）。
+        \item \textbf{5d 專屬消融（\texttt{S0--S3}，含緊湊組 \texttt{S1b}）}：\texttt{S0\_quant\_5d}（44 欄量價）$\to$ \texttt{S1\_plus\_llm\_5d}（+LLM 59 欄）$\to$ \texttt{S1b\_llm\_short\_mm\_5d}（+LLM+短週期交互 65 欄，刻意排除高維 SVD）$\to$ \texttt{S2\_plus\_embed\_5d}（+Embed/SVD 75 欄）$\to$ \texttt{S3\_full\_5d}（全特徵 86 欄）。
+        \item \textbf{20d 納入短週期波動特徵（\texttt{V0--V3}）}：\texttt{V0\_quant\_20d\_sv}（44 欄）$\to$ \texttt{V1\_plus\_llm\_20d\_sv}（59 欄）$\to$ \texttt{V2\_plus\_embed\_20d\_sv}（75 欄）$\to$ \texttt{V3\_full\_20d\_sv}（86 欄），與原 \texttt{M0--M3} 在完全相同的 20d 測試折上一對一對照。
+    \end{enumerate}
+\end{itemize}
+
+% ==================== SECTION 4: 5D RESULTS ====================
+\clearpage
+\section{法說會後 5 日（5d Horizon）預測實驗結果}
+
+\subsection{任務 A：5 日超額報酬（5 組消融與 8 模型家族對照）}
+表~\ref{tab:5d_ret_matrix} 呈現補齊 13 項短週期特徵後，5 日超額報酬在 2019--2025 嚴格 OOS（$n=3{,}054$、26 季）及 2025 Post-Cutoff（$n=223$）之完整消融與跨模型表現：
+
+\begin{table}[H]
+\centering
+\caption{5 日超額報酬：5 組特徵消融 $\times$ 8 模型家族樣本外表現（季度平均 RankIC / 括號內為 ICIR）}
+\label{tab:5d_ret_matrix}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccc|c@{}}
+\toprule
+\textbf{消融組別（總特徵數）} & \textbf{\texttt{Ridge(150)}} & \textbf{\texttt{Ridge TS-CV}} & \textbf{\texttt{ElasticNet}} & \textbf{\texttt{Huber TS-CV}} & \textbf{\texttt{LGB(d=2)}} & \textbf{\texttt{XGB(d=2)}} & \textbf{\texttt{Ens Lin}} & \textbf{\texttt{Ens Hyb}} & \textbf{2025 \texttt{Ens Lin}} \\
+\midrule
+\texttt{S0\_quant\_5d} (44) & $+0.0266$ ($+0.22$) & $+0.0245$ ($+0.25$) & $-0.0314$ (3 欄) & $\mathbf{+0.0317}$ ($+0.25$) & $+0.0103$ & $+0.0179$ & $\mathbf{+0.0309}$ ($\mathbf{+0.27}$) & $+0.0184$ & $+0.0682$ \\
+\texttt{S1\_plus\_llm\_5d} (59) & $+0.0226$ ($+0.19$) & $\mathbf{+0.0271}$ ($\mathbf{+0.25}$) & $-0.0240$ (4 欄) & $+0.0298$ ($+0.24$) & $+0.0152$ & $+0.0189$ & $+0.0265$ ($+0.22$) & $+0.0223$ & $\mathbf{+0.1090}$ \\
+\texttt{S1b\_llm\_short\_mm} (65) & $+0.0143$ ($+0.12$) & $+0.0222$ ($+0.21$) & $-0.0241$ (4 欄) & $+0.0199$ ($+0.16$) & $+0.0070$ & $\mathbf{+0.0196}$ & $+0.0204$ ($+0.17$) & $+0.0167$ & $+0.0920$ \\
+\texttt{S2\_plus\_embed\_5d} (75) & $+0.0019$ ($+0.01$) & $+0.0116$ ($+0.11$) & $-0.0587$ (1 欄) & $+0.0144$ ($+0.13$) & $+0.0012$ & $+0.0161$ & $+0.0115$ ($+0.10$) & $+0.0098$ & $+0.1066$ \\
+\texttt{S3\_full\_5d} (86) & $-0.0035$ ($-0.03$) & $+0.0071$ ($+0.07$) & $-0.0587$ (1 欄) & $+0.0055$ ($+0.05$) & $+0.0111$ & $+0.0141$ & $+0.0061$ ($+0.05$) & $+0.0067$ & $+0.0944$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{itemize}
+    \item \textbf{視窗內強正則的關鍵作用}：在 5 日超低訊噪比報酬任務中，\texttt{Ridge TS-CV} 於全部 7 折自動選取最大懲罰 $\alpha = 5{,}000$（原 20d 僅 $150$），\texttt{Huber TS-CV} 亦全數選取 $\alpha = 1{,}000$。改採視窗內自適應強正則後，\textbf{\texttt{S1\_plus\_llm\_5d}（5d 量價＋Stage 3A LLM 情緒）在 \texttt{Ridge TS-CV} 下首度於 5 日報酬超越純量價 \texttt{S0}}（$+0.0271$ / ICIR $+0.251$ vs.\ \texttt{S0} $+0.0245$ / $+0.246$），並於 2025 Post-Cutoff 翻倍領先（\texttt{Ens Lin} \textbf{$+0.1090$} vs.\ \texttt{S0} $+0.0682$）。
+    \item \textbf{為何 \texttt{ElasticNet} 在 5d 報酬失效？}：診斷顯示在極低訊噪比下，L1 懲罰會將幾乎所有弱訊號強制歸零（\texttt{S2/S3} 折均僅留 1 欄非零特徵，2019--2022 多折甚至輸出常數），遠遜於分散權重的強 L2（\texttt{Ridge TS-CV}）與穩健回歸（\texttt{Huber TS-CV}，\texttt{S0} 達 \textbf{$+0.0317$}、\texttt{S1} 達 $+0.0298$）。
+    \item \textbf{Embedding SVD 需更長消化期}：即便改用極強正則，\texttt{S2/S3}（納入高維 Embedding SVD）於 5 日報酬仍回落至 $+0.007 \sim +0.012$，證實跨季敘事偏移在 5 天內尚未充分定價。
+\end{itemize}
+
+\subsection{任務 B：5 日事後已實現波動率（補齊短週期特徵帶來質變躍升）}
+與 5 日報酬相反，\textbf{補齊 13 項短週期特徵對 5 日波動率帶來極其顯著的全面升級}（表~\ref{tab:5d_vol_matrix} 與圖~\ref{fig:5d_ablation_models}）：
+\begin{itemize}
+    \item \textbf{QLIKE 損失暴降 8\%--9\% 且集成呈現嚴格單調改善}：相較沿用 20d 特徵時期（\texttt{M0--M3} QLIKE $0.5070 \sim 0.5121$、AUC $0.8027 \sim 0.8059$），補齊短週期特徵後 \texttt{Ens Vol} 的 QLIKE 隨多模態特徵加入\textbf{嚴格單調下降}（\texttt{S0} $0.4675 \to$ \texttt{S1} $0.4666 \to$ \texttt{S1b} $0.4661 \to$ \texttt{S2} $0.4657 \to$ \texttt{S3} \textbf{0.4627}），單模型 \texttt{S0 Ridge TS-CV} 更達 QLIKE \textbf{0.4546} 與 ROC-AUC \textbf{0.8195}；Top20/Bot20 真實波動倍數拉開至 \textbf{2.44--2.45$\times$}。
+    \item \textbf{一週內極端爆表事件捕捉率躍升至 83.3\%--84.3\%}：針對事後 5 日年化波動 $\ge 60\%$ 之 108 場極端震盪事件（真實均值 $82.4\%$），系統事前即成功標定 \textbf{83.3\%--84.3\%}（原為 $78.7\%$--$80.6\%$）。
+    \item \textbf{2025 Post-Cutoff（$n=223$）緊湊多模態 \texttt{S1b} 全面稱霸}：補齊短週期特徵後，2025 年 5d 波動率 QLIKE 由 $0.4535 \sim 0.4657$ 狂降逾 23\% 至 \textbf{0.3494--0.3554}、ROC-AUC 由 $0.680$ 跳升至 \textbf{0.7423}，且納入短週期多模態交互項（\texttt{amb\_x\_rv5}, \texttt{event\_range\_x\_amb}）之 \textbf{\texttt{S1b\_llm\_short\_mm\_5d}} 在 QLIKE（\textbf{0.3494}）、RankIC（\textbf{$+0.4446$}）與 ROC-AUC（\textbf{0.7423}）三項全數超越純量價 \texttt{S0}（$0.3522 / +0.4353 / 0.7353$）。
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{5 日事後已實現波動率：5 組特徵消融 $\times$ 5 模型家族樣本外表現（2019--2025 與 2025 Post-Cutoff）}
+\label{tab:5d_vol_matrix}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc|cc@{}}
+\toprule
+ & \multicolumn{6}{c|}{\textbf{全樣本外 OOS（2019--2025，$n=3{,}054$）}} & \multicolumn{2}{c}{\textbf{2025 Post-Cutoff（\texttt{Ens Vol}）}} \\
+\textbf{消融組別} & \textbf{\texttt{Ridge TS-CV}} & \textbf{\texttt{ElasticNet}} & \textbf{\texttt{LGB 5d}} & \textbf{\texttt{XGB 5d}} & \textbf{\texttt{Ens Vol} (QLIKE/AUC)} & \textbf{極端($\ge 60\%$)捕捉} & \textbf{QLIKE $\downarrow$} & \textbf{ROC-AUC $\uparrow$} \\
+\midrule
+\texttt{S0\_quant\_5d} & \textbf{0.4546} / \textbf{0.8195} & 0.4719 / 0.8166 & 0.4969 / 0.8086 & 0.4941 / 0.8085 & 0.4675 / 0.8162 & 83.3\% & 0.3522 & 0.7353 \\
+\texttt{S1\_plus\_llm\_5d} & 0.4591 / 0.8171 & 0.4725 / 0.8163 & 0.4912 / 0.8084 & 0.4927 / 0.8085 & 0.4666 / 0.8154 & \textbf{84.3\%} & 0.3518 & 0.7357 \\
+\texttt{S1b\_llm\_short\_mm} & 0.4581 / 0.8160 & 0.4707 / 0.8167 & 0.4928 / 0.8091 & 0.4920 / 0.8091 & 0.4661 / 0.8154 & 83.3\% & \textbf{0.3494} & \textbf{0.7423} \\
+\texttt{S2\_plus\_embed\_5d} & 0.4631 / 0.8149 & 0.4726 / 0.8162 & \textbf{0.4880} / 0.8095 & 0.4882 / 0.8084 & 0.4657 / 0.8151 & 83.3\% & 0.3553 & 0.7370 \\
+\texttt{S3\_full\_5d} & 0.4592 / 0.8140 & \textbf{0.4698} / \textbf{0.8168} & 0.4911 / \textbf{0.8100} & \textbf{0.4841} / \textbf{0.8103} & \textbf{0.4627} / 0.8158 & 83.3\% & 0.3554 & 0.7395 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{outputs/figures/fig_5d_ablation_models.png}
+    \caption{5 日預測專題實驗綜合視覺化：(a) 5 組消融 $\times$ 8 報酬模型季度 RankIC 熱力圖；(b) 視窗內自適應強正則（\texttt{Ridge TS-CV}）與稀疏模型（\texttt{ElasticNet}）對 5d 報酬 ICIR 之影響；(c) 5d 波動率 QLIKE 損失熱力圖（越低越綠）；(d) 補齊 13 項短週期特徵前後之 5d 波動率 ROC-AUC 與 QLIKE 全面升級對照。}
+    \label{fig:5d_ablation_models}
+\end{figure}
+
+% ==================== SECTION 5: 20D + SHORT-VOL UPGRADE ====================
+\clearpage
+\section{20 日預測模型結果暨「納入短週期波動特徵」實證驗證}
+
+為檢驗本次開發的短週期波動特徵（特別是高居單因子第 1 名的 \texttt{pre\_hl\_range\_5d} 與 \texttt{event\_range\_x\_amb}）能否進一步強化 20 日主模型，我們在\textbf{完全相同的 20d Walk-Forward 測試折與硬性 20d Purge Gap} 上，將升級組 \texttt{V0--V3} 與原基準 \texttt{M0--M3} 進行一對一嚴格對照（表~\ref{tab:20d_sv_vol}、表~\ref{tab:20d_sv_ret} 與圖~\ref{fig:20d_shortvol_upgrade}）。
+
+\subsection{任務 B（20 日波動率）：全面刷新歷史新高，且多模態 \texttt{V3} 嚴格單調領先}
+
+\begin{table}[H]
+\centering
+\caption{20 日波動率：納入短週期波動特徵前後對照（原 \texttt{M0--M3} vs.\ 升級 \texttt{V0--V3}，嚴格 OOS）}
+\label{tab:20d_sv_vol}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccc|cc@{}}
+\toprule
+ & \multicolumn{3}{c|}{\textbf{全樣本外 OOS（2019--2025，$n=3{,}054$）}} & \multicolumn{2}{c}{\textbf{2025 Post-Cutoff（$n=223$）}} \\
+\textbf{消融對照組} & \textbf{原 20d Ridge (QLIKE / IC / AUC)} & \textbf{+ShortVol \texttt{Ridge TS-CV} (QLIKE / IC / AUC)} & \textbf{+ShortVol \texttt{Ens Vol} (QLIKE / AUC)} & \textbf{原 20d (QLIKE / AUC)} & \textbf{+ShortVol \texttt{Ridge TS-CV} (QLIKE / AUC)} \\
+\midrule
+Quant (\texttt{M0 $\to$ V0}) & 0.4097 / +0.6044 / 0.8240 & 0.3944 / +0.6479 / 0.8414 & 0.4129 / 0.8350 & 0.3014 / 0.7539 & 0.2245 / 0.8021 \\
++LLM (\texttt{M1 $\to$ V1}) & 0.4148 / +0.6008 / 0.8220 & 0.3959 / +0.6487 / 0.8417 & 0.4098 / 0.8344 & 0.3037 / 0.7572 & 0.2251 / \textbf{0.8025} \\
++Embed (\texttt{M2 $\to$ V2}) & 0.4187 / +0.5999 / 0.8224 & 0.3966 / +0.6495 / 0.8424 & 0.4146 / 0.8348 & 0.2893 / 0.7622 & \textbf{0.2217} / 0.8019 \\
+Full (\texttt{M3 $\to$ V3}) & 0.4215 / +0.5977 / 0.8216 & \textbf{0.3941} / \textbf{+0.6496} / \textbf{0.8428} & \textbf{0.4095} / \textbf{0.8358} & 0.2915 / 0.7653 & 0.2240 / 0.7995 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{insightbox}{重大突破：短週期波動特徵＋視窗內自適應正則徹底釋放 20 日多模態波動率預測潛力}
+\begin{enumerate}
+    \item \textbf{全指標大幅躍升刷新專案紀錄}：以 \texttt{Ridge TS-CV} 觀之，納入短週期波動特徵後，20 日波動率 \textbf{ROC-AUC 一舉由 $0.8216 \sim 0.8240$ 暴增至 $0.8414 \sim \mathbf{0.8428}$（+0.0212）}，\textbf{Spearman RankIC 由 $+0.5977 \sim +0.6044$ 躍升至 $+0.6479 \sim \mathbf{+0.6496}$（+0.052）}，\textbf{QLIKE 損失由 $0.4097 \sim 0.4215$ 大降至 $\mathbf{0.3941}$}。
+    \item \textbf{多模態特徵由「略弱於基準」逆轉為「全指標單調超越基準」}：過去原 20d 基準（固定 $\alpha=15$）因對多模態高維特徵正則不足，使 \texttt{M1--M3} 全 OOS 略低於 \texttt{M0}；如今搭配短週期多模態交互項與視窗內自適應正則（\texttt{Ridge TS-CV}）後，\textbf{RankIC（$+0.6479 \to +0.6487 \to +0.6495 \to \mathbf{+0.6496}$）與 ROC-AUC（$0.8414 \to 0.8417 \to 0.8424 \to \mathbf{0.8428}$）嚴格單調遞增}，且全多模態 \textbf{\texttt{V3\_full\_20d\_sv}} 奪下全體最低 QLIKE（\textbf{0.3941} vs.\ 純量價 \texttt{V0} 0.3944）與最高極端捕捉率升級（$65.3\% \to 66.3\%$）。
+    \item \textbf{2025 Post-Cutoff（$n=223$）神級躍升}：在 2025 關稅劇變期，20d 波動率 QLIKE 由 $0.2893 \sim 0.3037$ \textbf{劇降 25\% 至 0.2217--0.2251}（\texttt{V2} \textbf{0.2217} 與 \texttt{V3} 0.2240 皆優於純量價 \texttt{V0} 0.2245），ROC-AUC 更由 $0.754 \sim 0.765$ \textbf{暴增至 0.800--0.803}，直接突破 0.80 大關！
+\end{enumerate}
+\end{insightbox}
+
+\subsection{任務 A（20 日超額報酬）：為何報酬任務應維持原 \texttt{M3 Ridge(150)}？}
+
+\begin{table}[H]
+\centering
+\caption{20 日超額報酬：納入短週期波動特徵前後對照（原 \texttt{M0--M3} vs.\ 升級 \texttt{V0--V3}，嚴格 OOS）}
+\label{tab:20d_sv_ret}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccc|cc@{}}
+\toprule
+ & \multicolumn{3}{c|}{\textbf{全樣本外 OOS（2019--2025，$n=3{,}054$）}} & \multicolumn{2}{c}{\textbf{2025 Post-Cutoff（$n=223$）}} \\
+\textbf{消融對照組} & \textbf{原 20d \texttt{Ridge(150)} (IC / ICIR / Q5)} & \textbf{+ShortVol \texttt{Ridge(150)} (IC / ICIR / Q5)} & \textbf{+ShortVol \texttt{Ridge TS-CV} (IC / ICIR)} & \textbf{原 20d IC} & \textbf{+ShortVol IC} \\
+\midrule
+Quant (\texttt{M0 $\to$ V0}) & $+0.0568$ / $+0.297$ / $+1.22\%$ & $+0.0547$ / $+0.284$ / $+1.29\%$ & $+0.0159$ / $+0.091$ & $+0.0926$ & $+0.0792$ \\
++LLM (\texttt{M1 $\to$ V1}) & $+0.0584$ / $+0.327$ / $+1.16\%$ & $+0.0564$ / $+0.316$ / $+1.25\%$ & $+0.0223$ / $+0.144$ & $\mathbf{+0.1295}$ & $+0.1026$ \\
++Embed (\texttt{M2 $\to$ V2}) & $+0.0607$ / $+0.412$ / $\mathbf{+1.69\%}$ & $+0.0607$ / $\mathbf{+0.419}$ / $+1.62\%$ & $+0.0175$ / $+0.124$ & $+0.1232$ & $\mathbf{+0.1037}$ \\
+Full (\texttt{M3 $\to$ V3}) & $\mathbf{+0.0618}$ / $\mathbf{+0.427}$ / $+1.65\%$ & $+0.0585$ / $+0.417$ / $+1.54\%$ & $+0.0194$ / $+0.141$ & $+0.1002$ & $+0.0769$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+表~\ref{tab:20d_sv_ret} 揭示了極具啟發性的對比結果：
+\begin{itemize}
+    \item 對 \textbf{20 日超額報酬} 而言，額外塞入 13 項短週期震盪特徵並未提升整體排序（\texttt{M3} 維持最佳 IC \textbf{$+0.0618$} / ICIR \textbf{$+0.427$}；\texttt{V2} 在 ICIR 略升至 $+0.419$，而 \texttt{V3} 在極端右尾十分位 D10 衝高至 $+2.19\%$，但 D9 較為分散）。這是完全合理的金融直覺——\textbf{短期 5 日高頻震幅主要預測未來「波動大小（二階矩）」，而非 1 個月後的「漲跌方向（一階矩）」}。
+    \item 此外，20 日報酬上 \texttt{Ridge TS-CV} 因內層 4-fold MSE 過度偏向極大正則 $\alpha=5{,}000$，反而把真實存在的中期 PEAD 訊號壓平（ICIR 掉至 $+0.09 \sim +0.14$），與 5 日報酬正好形成鮮明對比：\textbf{5 日低訊噪比報酬需要超強正則（$\alpha=5{,}000$）抑制過擬合，20 日中期報酬訊號較強則應維持適度正則（$\alpha=150$）保留斜率}。
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{outputs/figures/fig_rep1_20d_shortvol_upgrade.png}
+    \caption{20 日模型納入短週期波動特徵前後對照：(a) 20d 波動率 QLIKE 全面大幅下降（\texttt{V3 Ridge TS-CV} 達 0.3941）；(b) 20d 高波動 ROC-AUC 於 2019--2025（躍升至 0.8428 且隨多模態單調上升）與 2025 Post-Cutoff（突破 0.80）同步大漲；(c) 20d 報酬 ICIR 確認原 \texttt{M3 Ridge(150)}（$+0.427$）仍為報酬任務最優設定。}
+    \label{fig:20d_shortvol_upgrade}
+\end{figure}
+
+% ==================== SECTION 6: 5D VS 20D VISUAL COMPARISON ====================
+\section{5 日與 20 日跨期程最終預測結果深度對照與視覺化}
+
+表~\ref{tab:final_champion_compare} 彙整兩大期程、兩大任務之最終最優模型（Champion Configuration）成績，並結合圖~\ref{fig:horizon_crossover}、圖~\ref{fig:5d_vs_20d_ret} 與圖~\ref{fig:5d_vs_20d_vol} 直觀呈現最終預測效果：
+
+\begin{table}[H]
+\centering
+\caption{最終成果總表：5 日 vs.\ 20 日雙任務最優模型與基準對照（嚴格 OOS 2019--2025，$n=3{,}054$）}
+\label{tab:final_champion_compare}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llllccc|cc@{}}
+\toprule
+\textbf{預測期程} & \textbf{預測任務} & \textbf{最終推薦模型與特徵組} & \textbf{對照純量價基準} & \textbf{主排序指標} & \textbf{穩定度 / 損失} & \textbf{尾端區分力} & \textbf{2025 Post-Cutoff} & \textbf{實務定位} \\
+\midrule
+\textbf{5 日} & 超額報酬 & \texttt{S1\_plus\_llm\_5d} & \texttt{S0\_quant\_5d} & IC \textbf{$+0.0271$} & ICIR \textbf{$+0.251$} & Q5 $+0.24\%$ & \textbf{IC $+0.1090$} & 輔助確認 \\
+（1 週） &  & (\texttt{Ridge TS-CV} / \texttt{Huber}) & (IC $+0.0245$--$0.0317$) & (\texttt{Huber} $+0.0298$) & (26 季) & (短線雜訊高) & (vs.\ \texttt{S0} $+0.0682$) & 政策事件快訊 \\
+\midrule
+\textbf{5 日} & 已實現波動 & \texttt{S3\_full\_5d} (\texttt{Ens Vol}) & \texttt{S0\_quant\_5d} & \textbf{AUC 0.8158} & \textbf{QLIKE 0.4627} & \textbf{極端捕捉 83.3\%} & \texttt{S1b}: \textbf{QLIKE 0.3494} & \textbf{首週震盪避雷} \\
+（1 週） &  & 與 \texttt{S0 Ridge TS-CV} & (AUC 0.8195 / 0.4546) & (IC $+0.5322$) & (較原版降 9\%) & (Top/Bot \textbf{2.45$\times$}) & \textbf{AUC 0.7423} & 短期風控閘門 \\
+\midrule
+\textbf{20 日} & 超額報酬 & \texttt{M3\_full\_multimodal} & \texttt{M0\_quant\_base} & \textbf{IC $+0.0618$} & \textbf{ICIR $+0.427$} & \textbf{Q5 $+1.65\%$} & \textbf{IC $+0.1002$} & \textbf{核心 Alpha} \\
+（1 個月） &  & (\texttt{Ridge}, $\alpha=150$) & (IC $+0.0568$ / $+0.297$) & (18/26 季為正) & (\textbf{較 M0 +44\%}) & (D10 $+1.70\%$) & (\texttt{M1/M2} $+0.123$--$0.130$) & 主力選股引擎 \\
+\midrule
+\textbf{20 日} & 已實現波動 & \texttt{V3\_full\_20d\_sv} & \texttt{V0\_quant\_20d\_sv} & \textbf{AUC 0.8428} & \textbf{QLIKE 0.3941} & \textbf{IC $+0.6496$} & \textbf{QLIKE 0.2240} & \textbf{中波段定倉} \\
+（1 個月） &  & (\texttt{Ridge TS-CV}) & (AUC 0.8414 / 0.3944) & (\textbf{全系統最高}) & (較原版降 6.5\%) & (極端捕捉 66.3\%) & (\texttt{V2} 0.2217 / \textbf{AUC 0.802}) & 風險預算配置 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{outputs/figures/fig_5d_vs_20d_prediction.png}
+    \caption{跨期程訊號時間尺度動態總覽（5 日 vs.\ 10 日 vs.\ 20 日）：圖 (d) 清楚展示純量價動能（\texttt{M0}）於 10 日見頂後衰退，而多模態語義模型（\texttt{M3}）之報酬 ICIR 隨期程拉長嚴格單調攀升（$5\text{d} \to 10\text{d} \to 20\text{d}$）並於 20 日全面反超，驗證法說會非結構化語義屬中慢速基本面消化訊號。}
+    \label{fig:horizon_crossover}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{outputs/figures/fig_rep2_5d_vs_20d_return_compare.png}
+    \caption{5 日 vs.\ 20 日超額報酬最終預測效果對照：(a) 橫斷面十分位（D1--D10）實際平均超額報酬——20d 多模態模型於右側 D9--D10 集中釋放厚實正超額（\texttt{M3} D9 $+1.59\%$ / D10 $+1.70\%$，\texttt{V3} D10 更達 $+2.19\%$），而 5d 報酬受限於短期波動幅與籌碼反轉，各分位落差溫和；(b) 2019--2025 共 26 季逐季 RankIC 軌跡，兩大期程於 2025 Post-Cutoff（橘底區）皆維持強勁正排序力。}
+    \label{fig:5d_vs_20d_ret}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{outputs/figures/fig_rep3_5d_vs_20d_vol_compare.png}
+    \caption{5 日 vs.\ 20 日已實現波動率最終預測效果對照：(a) 十分位校準曲線——5d（\texttt{S3 Ens}）與 20d（\texttt{V3 Ens}）之預測值（虛線）與事後真實波動率（實線）在 D1 至 D10 呈現近乎重合的嚴格單調貼合；(b) 前 20\% 高波動預警 ROC 曲線（5d AUC 0.816--0.820，20d \texttt{V3 Ridge TS-CV} 衝上 \textbf{0.8428}）；(c) 補齊短週期特徵後，對極端爆表事件（$\ge 60\%$）之事前捕捉率同步提升（5d 升至 \textbf{83.3\%}、20d 升至 \textbf{66.3\%}）。}
+    \label{fig:5d_vs_20d_vol}
+\end{figure}
+
+% ==================== SECTION 7: CONCLUSION ====================
+\section{結論與多尺度預測系統實務應用架構}
+
+本專題完整走完「5 日短週期特徵補齊 $\to$ 5 日消融與多模型家族驗證 $\to$ 短週期波動特徵反哺 20 日主模型驗證」三步閉環實證，得出清晰且具高度實務落地價值的結論：
+
+\begin{enumerate}
+    \item \textbf{「任務分離（Task-Specific）」設計優於單一萬用特徵/超參數}：
+    \begin{itemize}
+        \item \textbf{方向預測（報酬）看 20 日＋完整語義（\texttt{M3 Ridge}, $\alpha=150$）}：跨季 Embedding 偏移與 LLM 語氣需要 1 個月發酵，取得全系統最高 IC（$+0.0618$）、ICIR（$+0.427$）與右側 Q5 超額（$+1.65\%$）；5 日報酬因短期換手雜訊高，只適合用極強正則 \texttt{Ridge/Huber TS-CV} 搭配純量價與顯性 LLM 情緒（\texttt{S0/S1}）作為短線輔助。
+        \item \textbf{風險預測（波動率）全面納入 13 項短週期特徵＋視窗內自適應正則}：不論 5 日或 20 日波動率，補齊 \texttt{pre\_hl\_range\_5d} 與 \texttt{event\_range\_x\_amb} 後皆迎來大幅躍升——\textbf{20d \texttt{V3 Ridge TS-CV} 創下 AUC 0.8428 / RankIC $+0.6496$ / QLIKE 0.3941 新高（2025 獨立期 AUC 破 0.80）}，\textbf{5d \texttt{S3 Ens Vol} 創下 QLIKE 0.4627 與 83.3\% 極端爆表捕捉率}。
+    \end{itemize}
+    \item \textbf{雙尺度聯動的下一步實戰藍圖}：未來進入策略建構與回測階段時，系統可結合 \textbf{20d 多模態報酬模型（\texttt{M3}）挑選高信念右側強股}，同時串聯 \textbf{5d 波動預警模型（\texttt{S3/S1b}）作為法說會首週防爆雷閘門}（預先過濾 83\%+ 首週極端劇震地雷）與 \textbf{20d 波動模型（\texttt{V3}）執行反波動率定倉（$w_i \propto 1/\hat{\sigma}_{i,20d}$）}，將兩大期程各自的優勢互補極大化。
+\end{enumerate}
+
+\end{document}

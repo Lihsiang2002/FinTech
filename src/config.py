@@ -45,6 +45,7 @@ SECTION_EMBEDDINGS_PATH: Path = FEATURES_DIR / "section_embeddings.parquet"
 MODEL_DATASET_PATH: Path = FEATURES_DIR / "model_dataset.parquet"
 OOS_PREDICTIONS_PATH: Path = FEATURES_DIR / "oos_predictions.parquet"
 OOS_PREDICTIONS_5D_PATH: Path = FEATURES_DIR / "oos_predictions_5d_exp.parquet"
+OOS_PREDICTIONS_20D_SV_PATH: Path = FEATURES_DIR / "oos_predictions_20d_shortvol.parquet"
 
 OUTPUTS_DIR: Path = PROJECT_ROOT / "outputs"
 STAGE5_FIGURES_DIR: Path = OUTPUTS_DIR / "figures"
@@ -63,6 +64,8 @@ STAGE5_5D_METRICS_JSON: Path = OUTPUTS_DIR / "stage5_5d_ablation_metrics.json"
 STAGE5_5D_REPORT_MD: Path = OUTPUTS_DIR / "stage5_5d_results_report.md"
 STAGE5_5D_EXP_METRICS_JSON: Path = OUTPUTS_DIR / "stage5_5d_exp_metrics.json"
 STAGE5_5D_EXP_REPORT_MD: Path = OUTPUTS_DIR / "stage5_5d_exp_report.md"
+STAGE5_20D_SV_METRICS_JSON: Path = OUTPUTS_DIR / "stage5_20d_shortvol_metrics.json"
+STAGE5_20D_SV_REPORT_MD: Path = OUTPUTS_DIR / "stage5_20d_shortvol_report.md"
 
 ENV_FILE_CANDIDATES: Tuple[Path, ...] = (
     PROJECT_ROOT / "config.env",
@@ -524,6 +527,45 @@ ABLATION_SETS_5D: Dict[str, Tuple[str, ...]] = {
         "embed_drift",
     ),
     "S3_full_5d": (
+        "market_pre",
+        "hard_event",
+        "event_day_close_only",
+        "short_quant_pre",
+        "short_quant_event",
+        "llm_sentiment",
+        "embed_drift",
+        "interactions",
+        "short_mm_pre",
+        "short_mm_event",
+    ),
+}
+
+ABLATION_SETS_20D_SV: Dict[str, Tuple[str, ...]] = {
+    "V0_quant_20d_sv": (
+        "market_pre",
+        "hard_event",
+        "event_day_close_only",
+        "short_quant_pre",
+        "short_quant_event",
+    ),
+    "V1_plus_llm_20d_sv": (
+        "market_pre",
+        "hard_event",
+        "event_day_close_only",
+        "short_quant_pre",
+        "short_quant_event",
+        "llm_sentiment",
+    ),
+    "V2_plus_embed_20d_sv": (
+        "market_pre",
+        "hard_event",
+        "event_day_close_only",
+        "short_quant_pre",
+        "short_quant_event",
+        "llm_sentiment",
+        "embed_drift",
+    ),
+    "V3_full_20d_sv": (
         "market_pre",
         "hard_event",
         "event_day_close_only",

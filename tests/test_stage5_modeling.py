@@ -173,3 +173,15 @@ def test_5d_ablation_close_only_exclusion_and_inner_tscv() -> None:
     assert 0 <= nnz <= 6
     assert m_r.predict(X[:3]).shape == (3,)
     assert m_e.predict(X[:3]).shape == (3,)
+
+
+def test_20d_shortvol_ablation_feature_isolation() -> None:
+    """驗證 20d 納入短週期波動特徵組之防洩漏與 Open(t=0) 嚴格隔離。"""
+    sv_mod = importlib.import_module("src.12_eval_20d_shortvol_and_plots")
+    v0_close = sv_mod.resolve_20d_sv_features("V0_quant_20d_sv", exclude_close_only=False)
+    v3_close = sv_mod.resolve_20d_sv_features("V3_full_20d_sv", exclude_close_only=False)
+    v3_open = sv_mod.resolve_20d_sv_features("V3_full_20d_sv", exclude_close_only=True)
+    assert "pre_hl_range_5d" in v0_close and "event_day_hl_range" in v0_close
+    assert "optimism_score" not in v0_close
+    assert "event_range_x_amb" in v3_close and "event_range_x_amb" not in v3_open
+    assert "pre_hl_range_5d" in v3_open and "amb_x_rv5" in v3_open
