@@ -66,6 +66,8 @@ STAGE5_5D_EXP_METRICS_JSON: Path = OUTPUTS_DIR / "stage5_5d_exp_metrics.json"
 STAGE5_5D_EXP_REPORT_MD: Path = OUTPUTS_DIR / "stage5_5d_exp_report.md"
 STAGE5_20D_SV_METRICS_JSON: Path = OUTPUTS_DIR / "stage5_20d_shortvol_metrics.json"
 STAGE5_20D_SV_REPORT_MD: Path = OUTPUTS_DIR / "stage5_20d_shortvol_report.md"
+STAGE6_METRICS_JSON: Path = OUTPUTS_DIR / "stage6_backtest_metrics.json"
+STAGE6_REPORT_MD: Path = OUTPUTS_DIR / "stage6_backtest_report.md"
 
 ENV_FILE_CANDIDATES: Tuple[Path, ...] = (
     PROJECT_ROOT / "config.env",
@@ -672,6 +674,34 @@ PROBE_CFG = ProbeSettings()
 QUANT_CFG = QuantSettings()
 MODEL_CFG = ModelSettings()
 MODEL_5D_CFG = Model5DSettings()
+
+
+@dataclass(frozen=True)
+class StrategySettings:
+    """Stage 6 三引擎多尺度 Portable Alpha 與主動多頭策略參數（嚴格因果，零前視）。"""
+
+    hold_days: int = 20
+    top_pct: float = 0.20  # Top 20% 高信念右側進場門檻（嚴格因果歷史分位）
+    causal_lookback_events: int = 240  # 歷史滾動參考場次（約兩季）
+    causal_min_history: int = 30
+    shock_5d_veto_quantile: float = 0.85  # 5d 波動率首週爆表避雷紅燈門檻（P85）
+    sem_opt_low_quantile: float = 0.15  # LLM 樂觀度極低紅燈（後 15%）
+    sem_amb_high_quantile: float = 0.85  # LLM 模糊度極高紅燈（前 15%）
+    min_slots_denom: int = 10  # 避免空窗期單押過重之最低部位分母
+    max_single_weight: float = 0.10  # 單檔部位上限 10%
+    inv_vol_clip_min: float = 0.50  # 反波動率倍數下限（防止極端低波動過重押注）
+    inv_vol_clip_max: float = 1.75  # 反波動率倍數上限
+    stock_cost_bps_one_way: float = 10.0  # 個股單邊交易成本（手續費+滑價）
+    spy_hedge_cost_bps_one_way: float = 2.0  # SPY ETF 對沖端單邊摩擦成本
+    beta_clip_min: float = 0.50
+    beta_clip_max: float = 1.50
+    target_vol_portable_alpha: float = 0.06  # Portable Alpha 組合目標年化波動 6%
+    target_vol_long_only: float = 0.12  # Long-Only 組合目標年化波動 12%
+    vol_target_lookback_days: int = 20  # 組合已實現波動估計回看天數（嚴格 <= t-1）
+    vol_target_min_scale: float = 0.35  # 恐慌期最低總曝險下限
+
+
+STRAT_CFG = StrategySettings()
 
 
 def ensure_project_dirs() -> None:
