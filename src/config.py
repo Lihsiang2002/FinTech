@@ -68,6 +68,8 @@ STAGE5_20D_SV_METRICS_JSON: Path = OUTPUTS_DIR / "stage5_20d_shortvol_metrics.js
 STAGE5_20D_SV_REPORT_MD: Path = OUTPUTS_DIR / "stage5_20d_shortvol_report.md"
 STAGE6_METRICS_JSON: Path = OUTPUTS_DIR / "stage6_backtest_metrics.json"
 STAGE6_REPORT_MD: Path = OUTPUTS_DIR / "stage6_backtest_report.md"
+STAGE6_SENSITIVITY_JSON: Path = OUTPUTS_DIR / "stage6_threshold_sensitivity.json"
+STAGE6_SENSITIVITY_MD: Path = OUTPUTS_DIR / "stage6_threshold_sensitivity.md"
 
 ENV_FILE_CANDIDATES: Tuple[Path, ...] = (
     PROJECT_ROOT / "config.env",
@@ -703,6 +705,9 @@ class StrategySettings:
     soft_shock_5d_scale: float = 0.50  # 5d 預測波動 >= P85 時縮減至半倉（保留 Alpha 同時腰斬首週衝擊）
     soft_vol_20d_quantile: float = 0.85  # 20d 預測波動溫和降權門檻（P85）
     soft_vol_20d_scale: float = 0.70  # 20d 預測波動 >= P85 時溫和降權至 0.70x（雙重觸發則為 0.35x）
+    # 混淆矩陣與門檻穩健性檢查（僅供診斷驗證非參數孤島，絕不於 OOS 調參替換主設定）
+    cm_risk_quantiles: Tuple[float, ...] = (0.80, 0.85)
+    sensitivity_risk_quantiles: Tuple[float, ...] = (0.80, 0.85, 0.90)
 
 
 STRAT_CFG = StrategySettings()

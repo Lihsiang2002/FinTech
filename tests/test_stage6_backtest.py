@@ -189,3 +189,36 @@ def test_beta_neutral_hedge_eliminates_market_beta() -> None:
     )
     assert pytest.approx(st_bn["net_cum_ret"], abs=1e-12) == 0.0
     assert st_dn["net_cum_ret"] > 0.005  # Dollar-Neutral 殘留正向 Beta 雜訊
+
+
+def test_causal_pct_rank_and_threshold_override_monotonicity() -> None:
+    """驗證因果百分位零前視，且 P80/P85/P90 門檻覆寫下觸發次數具嚴格單調性。"""
+    s15 = importlib.import_module("src.15_stage6_risk_cm_and_sensitivity")
+    df = _make_synthetic_panel(100)
+    mutated = df.copy()
+    mutated.loc[70:, "pred_vol20"] = 999.0
+
+    pr1 = s15.compute_causal_pct_rank(df, "pred_vol20", min_history=20)
+    pr2 = s15.compute_causal_pct_rank(mutated, "pred_vol20", min_history=20)
+    assert np.allclose(pr1[20:70], pr2[20:70], equal_nan=True)
+
+    spec = s6.StrategySpec(
+        name="test_mono",
+        ret_col="pred_ret",
+        vol20_col="pred_vol20",
+        vol5_col="pred_vol5",
+        use_5d_soft_scale=True,
+        use_20d_soft_scale=True,
+        use_semantic_veto=True,
+    )
+    o80 = s6.assign_three_engine_signals(
+        df, spec, min_history=20, shock_5d_q=0.80, soft_vol_20d_q=0.80, sem_opt_low_q=0.20, sem_amb_high_q=0.80
+    )
+    o85 = s6.assign_three_engine_signals(
+        df, spec, min_history=20, shock_5d_q=0.85, soft_vol_20d_q=0.85, sem_opt_low_q=0.15, sem_amb_high_q=0.85
+    )
+    o90 = s6.assign_three_engine_signals(
+        df, spec, min_history=20, shock_5d_q=0.90, soft_vol_20d_q=0.90, sem_opt_low_q=0.10, sem_amb_high_q=0.90
+    )
+    assert int(o80["veto_semantic"].sum()) >= int(o85["veto_semantic"].sum()) >= int(o90["veto_semantic"].sum())
+    assert int(o80["soft_scaled_5d"].sum()) + int(o80["veto_semantic"].sum()) >= int(o90["soft_scaled_5d"].sum()) + int(o90["veto_semantic"].sum())

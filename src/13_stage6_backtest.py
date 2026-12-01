@@ -123,6 +123,10 @@ def assign_three_engine_signals(
     top_pct: float = STRAT_CFG.top_pct,
     lookback: int = STRAT_CFG.causal_lookback_events,
     min_history: int = STRAT_CFG.causal_min_history,
+    shock_5d_q: float = STRAT_CFG.shock_5d_veto_quantile,
+    soft_vol_20d_q: float = STRAT_CFG.soft_vol_20d_quantile,
+    sem_opt_low_q: float = STRAT_CFG.sem_opt_low_quantile,
+    sem_amb_high_q: float = STRAT_CFG.sem_amb_high_quantile,
 ) -> pd.DataFrame:
     """按交易日嚴格因果產生進場訊號、雙紅燈避雷標記與反波動率權重倍數（僅用 < t 之歷史事件）。"""
     df = oos_df.sort_values(["event_trading_date", "event_id"]).reset_index(drop=True).copy()
@@ -169,10 +173,10 @@ def assign_three_engine_signals(
                     raw_selected[idx] = True
                     pr_v5 = float(np.mean(ref_v5 <= vol5[idx]))
                     pr_v20 = float(np.mean(ref_v20 <= vol20[idx]))
-                    v5_flag = spec.use_5d_shock_veto and (pr_v5 >= STRAT_CFG.shock_5d_veto_quantile)
+                    v5_flag = spec.use_5d_shock_veto and (pr_v5 >= shock_5d_q)
                     sem_flag = spec.use_semantic_veto and (
-                        float(np.mean(ref_opt <= opt[idx])) <= STRAT_CFG.sem_opt_low_quantile
-                        and float(np.mean(ref_amb <= amb[idx])) >= STRAT_CFG.sem_amb_high_quantile
+                        float(np.mean(ref_opt <= opt[idx])) <= sem_opt_low_q
+                        and float(np.mean(ref_amb <= amb[idx])) >= sem_amb_high_q
                     )
                     veto_5d[idx] = v5_flag
                     veto_sem[idx] = sem_flag
@@ -191,10 +195,10 @@ def assign_three_engine_signals(
                             mult_val = 1.0
 
                         # 溫和高波動縮倉（嚴格因果分位，保留高波動 PEAD Alpha 同時約束尾部衝擊）
-                        if spec.use_5d_soft_scale and pr_v5 >= STRAT_CFG.shock_5d_veto_quantile:
+                        if spec.use_5d_soft_scale and pr_v5 >= shock_5d_q:
                             soft_5d[idx] = True
                             mult_val *= STRAT_CFG.soft_shock_5d_scale
-                        if spec.use_20d_soft_scale and pr_v20 >= STRAT_CFG.soft_vol_20d_quantile:
+                        if spec.use_20d_soft_scale and pr_v20 >= soft_vol_20d_q:
                             soft_20d[idx] = True
                             mult_val *= STRAT_CFG.soft_vol_20d_scale
                         raw_mult[idx] = mult_val
