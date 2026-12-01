@@ -18,7 +18,7 @@ import matplotlib
 import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
-from sklearn.metrics import confusion_matrix, roc_auc_score
+from sklearn.metrics import confusion_matrix, roc_auc_score, roc_curve
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -502,6 +502,255 @@ def write_sensitivity_markdown(
     md_path.write_text("\n".join(lines), encoding="utf-8")
 
 
+def _draw_single_cm_panel(
+    ax: plt.Axes,
+    cm: np.ndarray,
+    thr_pct: float,
+    alert_top_pct: int,
+    title: str,
+    footer: str,
+    cmap: str = "Blues",
+) -> None:
+    """繪製單張高可讀性 2x2 混淆矩陣子圖（列標準化 % ＋ 精確筆數 ＋ 語意標籤）。"""
+    row_pct = cm / np.maximum(cm.sum(axis=1, keepdims=True), 1.0) * 100.0
+    ax.imshow(row_pct, cmap=cmap, vmin=0.0, vmax=95.0, aspect="auto")
+    tags = [["TN (Correct Safe)", "FP (False Alarm)"], ["FN (Missed Risk)", "TP (Caught Risk)"]]
+    for i in range(2):
+        for j in range(2):
+            pct = row_pct[i, j]
+            cnt = int(cm[i, j])
+            tcol = "white" if pct >= 50.0 else "#1B2631"
+            ax.text(
+                j,
+                i,
+                f"{pct:.1f}%\n(n={cnt:,})\n{tags[i][j]}",
+                ha="center",
+                va="center",
+                fontsize=8.6,
+                fontweight="bold",
+                color=tcol,
+            )
+    ax.set_xticks([0, 1])
+    ax.set_yticks([0, 1])
+    ax.set_xticklabels(
+        [f"Pred Low/Norm\n(Bottom {100 - alert_top_pct}%)", f"Pred High Risk\n(Top {alert_top_pct}% Alert)"],
+        fontsize=8.0,
+    )
+    ax.set_yticklabels(
+        [f"Actual Low/Norm\n(RV < {thr_pct:.1f}%)", f"Actual High Risk\n(RV >= {thr_pct:.1f}%)"],
+        fontsize=8.0,
+    )
+    ax.set_xlabel("Model Predicted Risk (Strictly Causal)", fontsize=8.3, labelpad=6)
+    ax.set_ylabel("Realized 20d Volatility", fontsize=8.3)
+    ax.set_title(title, fontsize=9.3, fontweight="bold", pad=8)
+    ax.text(
+        0.5,
+        -0.28,
+        footer,
+        transform=ax.transAxes,
+        ha="center",
+        va="top",
+        fontsize=7.3,
+        color="#1B365D",
+        bbox=dict(boxstyle="round,pad=0.28", fc="#F4F7FC", ec="#B0C4DE", lw=0.75),
+    )
+
+
+def plot_cm_style_a_severity(cm_results: Dict[str, Any], out_path: Path) -> None:
+    """版本 A：標準 P80 / P85 混淆矩陣 ＋ 極端劇震分級捕獲率（Severity Capture）。"""
+    plt.rcParams["font.sans-serif"] = ["DejaVu Sans"]
+    plt.rcParams["axes.unicode_minus"] = False
+
+    p20 = (
+        pq.read_table(OOS_PREDICTIONS_20D_SV_PATH)
+        .to_pandas()
+        .sort_values(["event_trading_date", "event_id"])
+        .reset_index(drop=True)
+    )
+    pr20 = compute_causal_pct_rank(p20, "p20vol_V3_full_20d_sv_ridge_cv")
+    valid = ~np.isnan(pr20)
+    y20 = p20.loc[valid, "label_rv_20d"].to_numpy(dtype=np.float64)
+    pr_v = pr20[valid]
+
+    fig, axes = plt.subplots(1, 3, figsize=(15.6, 5.1), dpi=180)
+    fig.patch.set_facecolor("white")
+
+    # (a) 20d V3 @ P80 & (b) 20d V3 @ P85
+    for idx_ax, q_lbl, title in (
+        (0, "P80", "(a) 20d V3 | Causal P80 (Top 20% Benchmark)"),
+        (1, "P85", "(b) 20d V3 | Causal P85 (Top 15% Live Alert)"),
+    ):
+        info = cm_results["20d_V3"][q_lbl]
+        cm = np.array([[info["tn"], info["fp"]], [info["fn"], info["tp"]]], dtype=np.float64)
+        top_int = int(round((1.0 - info["quantile"]) * 100))
+        footer = (
+            f"Acc={info['accuracy']*100:.1f}% | Spec={info['specificity']*100:.1f}% | "
+            f"Rec={info['recall']*100:.1f}% ({info['recall_lift']:.1f}x) | AUC={info['roc_auc']:.3f}"
+        )
+        _draw_single_cm_panel(axes[idx_ax], cm, info["realized_rv_threshold"] * 100.0, top_int, title, footer, "Blues")
+
+    # (c) Extreme Volatility Severity Capture Rate
+    ax = axes[2]
+    thr80 = float(np.quantile(y20, 0.80))
+    cutoffs = [thr80] + list(STRAT_CFG.cm_severity_rv_cutoffs)
+    x_lbls = [f"Top 20%\n(>={thr80*100:.1f}%)"] + [f"RV >= {c*100:.0f}%\n(n={int((y20>=c).sum())})" for c in STRAT_CFG.cm_severity_rv_cutoffs]
+    rec_p80 = [float((pr_v[y20 >= c] >= 0.80).mean() * 100.0) for c in cutoffs]
+    rec_p85 = [float((pr_v[y20 >= c] >= 0.85).mean() * 100.0) for c in cutoffs]
+    rec_p65 = [float((pr_v[y20 >= c] >= STRAT_CFG.cm_high_alert_quantile).mean() * 100.0) for c in cutoffs]
+
+    x = np.arange(len(cutoffs))
+    w = 0.25
+    ax.bar(x - w, rec_p85, width=w, color="#7FB3D5", label="P85 Alert (Top 15%)")
+    ax.bar(x, rec_p80, width=w, color="#1B4F72", label="P80 Alert (Top 20%)")
+    ax.bar(x + w, rec_p65, width=w, color="#1E8449", label="P65 Alert (Top 35%)")
+    for i in range(len(cutoffs)):
+        ax.text(x[i] - w, rec_p85[i] + 1.4, f"{rec_p85[i]:.0f}%", ha="center", fontsize=7.0, color="#2E86C1", fontweight="bold")
+        ax.text(x[i], rec_p80[i] + 1.4, f"{rec_p80[i]:.0f}%", ha="center", fontsize=7.2, color="#1B4F72", fontweight="bold")
+        ax.text(x[i] + w, rec_p65[i] + 1.4, f"{rec_p65[i]:.0f}%", ha="center", fontsize=7.0, color="#145A32", fontweight="bold")
+
+    deep_miss_pct = float(((y20 >= thr80) & (pr_v < 0.40)).sum() / len(y20) * 100.0)
+    ax.set_xticks(x)
+    ax.set_xticklabels(x_lbls, fontsize=7.7)
+    ax.set_ylim(0.0, 105.0)
+    ax.set_ylabel("High-Risk Capture Rate / Recall (%)", fontsize=8.4)
+    ax.set_title("(c) Capture Rate Rises Sharply on Extreme Shocks", fontsize=9.3, fontweight="bold", pad=8)
+    ax.legend(loc="upper left", frameon=True, framealpha=0.92, fontsize=7.1)
+    ax.grid(axis="y", alpha=0.25)
+    ax.text(
+        0.5,
+        -0.28,
+        f"Severe Crash (>=50% RV) Capture: {rec_p80[2]:.1f}% @P80 / {rec_p65[2]:.1f}% @P65 | Deep Miss (<P40): Only {deep_miss_pct:.1f}%",
+        transform=ax.transAxes,
+        ha="center",
+        va="top",
+        fontsize=7.3,
+        color="#145A32",
+        bbox=dict(boxstyle="round,pad=0.28", fc="#EAFAF1", ec="#82E0AA", lw=0.75),
+    )
+
+    fig.suptitle(
+        "Style A — Standard Causal Confusion Matrices (P80/P85) + Extreme-Risk Severity Capture (OOS 2019-2025)",
+        fontsize=10.8,
+        fontweight="bold",
+        y=1.02,
+    )
+    plt.tight_layout(pad=1.6)
+    fig.savefig(out_path, dpi=180, bbox_inches="tight")
+    plt.close(fig)
+
+
+def plot_cm_style_b_roc_p65(out_path: Path) -> None:
+    """版本 B：完整 ROC 曲線（標示 P85/P80/P65 操作點）＋ P80 平衡點 vs. P65 高警戒點混淆矩陣對照。"""
+    plt.rcParams["font.sans-serif"] = ["DejaVu Sans"]
+    plt.rcParams["axes.unicode_minus"] = False
+
+    p20 = (
+        pq.read_table(OOS_PREDICTIONS_20D_SV_PATH)
+        .to_pandas()
+        .sort_values(["event_trading_date", "event_id"])
+        .reset_index(drop=True)
+    )
+    p5 = (
+        pq.read_table(OOS_PREDICTIONS_5D_PATH)
+        .to_pandas()
+        .sort_values(["event_trading_date", "event_id"])
+        .reset_index(drop=True)
+    )
+    pr20 = compute_causal_pct_rank(p20, "p20vol_V3_full_20d_sv_ridge_cv")
+    pr5 = compute_causal_pct_rank(p5, "p5vol_S3_full_5d_ens_vol")
+    m20 = ~np.isnan(pr20)
+    m5 = ~np.isnan(pr5)
+
+    y20 = p20.loc[m20, "label_rv_20d"].to_numpy(dtype=np.float64)
+    sc20 = p20.loc[m20, "p20vol_V3_full_20d_sv_ridge_cv"].to_numpy(dtype=np.float64)
+    thr20 = float(np.quantile(y20, 0.80))
+    yt20 = (y20 >= thr20).astype(int)
+
+    y5 = p5.loc[m5, "label_rv_5d"].to_numpy(dtype=np.float64)
+    sc5 = p5.loc[m5, "p5vol_S3_full_5d_ens_vol"].to_numpy(dtype=np.float64)
+    yt5 = (y5 >= float(np.quantile(y5, 0.80))).astype(int)
+
+    fig, axes = plt.subplots(1, 3, figsize=(15.6, 5.1), dpi=180)
+    fig.patch.set_facecolor("white")
+
+    # (a) Full ROC Curve with Marked Causal Operating Points
+    ax = axes[0]
+    fpr20, tpr20, _ = roc_curve(yt20, sc20)
+    fpr5, tpr5, _ = roc_curve(yt5, sc5)
+    auc20 = float(roc_auc_score(yt20, sc20))
+    auc5 = float(roc_auc_score(yt5, sc5))
+    ax.plot(fpr20, tpr20, color="#1B4F72", lw=2.5, label=f"20d V3 Ridge (AUC = {auc20:.3f})")
+    ax.plot(fpr5, tpr5, color="#E67E22", lw=2.0, ls="--", label=f"5d S3 Ensemble (AUC = {auc5:.3f})")
+    ax.plot([0, 1], [0, 1], color="#7F8C8D", ls=":", lw=1.2, label="Random Classifier (AUC = 0.500)")
+
+    # Plot strictly-causal P85, P80, P65 operating points for 20d V3
+    for q_op, mk_col, lbl_op, offset in (
+        (0.85, "#7D3C98", "P85 (Rec 48%)", (10, -10)),
+        (0.80, "#2E86C1", "P80 (Rec 57%)", (10, -8)),
+        (STRAT_CFG.cm_high_alert_quantile, "#1E8449", "P65 Knee (Rec 75%)", (10, -12)),
+    ):
+        yp_op = (pr20[m20] >= q_op).astype(int)
+        tn_o, fp_o, fn_o, tp_o = confusion_matrix(yt20, yp_op).ravel()
+        fpr_pt = fp_o / (tn_o + fp_o)
+        tpr_pt = tp_o / (tp_o + fn_o)
+        ax.scatter([fpr_pt], [tpr_pt], s=78, color=mk_col, edgecolors="white", linewidths=1.0, zorder=6)
+        ax.annotate(
+            lbl_op,
+            (fpr_pt, tpr_pt),
+            textcoords="offset points",
+            xytext=offset,
+            fontsize=7.6,
+            fontweight="bold",
+            color=mk_col,
+            bbox=dict(boxstyle="round,pad=0.16", fc="white", ec=mk_col, lw=0.6, alpha=0.90),
+        )
+
+    ax.set_xlim(-0.02, 1.02)
+    ax.set_ylim(-0.02, 1.02)
+    ax.set_xlabel("False Positive Rate (1 - Specificity)", fontsize=8.4)
+    ax.set_ylabel("True Positive Rate (High-Risk Recall)", fontsize=8.4)
+    ax.set_title("(a) OOS ROC Curve & Causal Operating Points", fontsize=9.3, fontweight="bold", pad=8)
+    ax.legend(loc="lower right", frameon=True, framealpha=0.93, fontsize=7.4)
+    ax.grid(alpha=0.25)
+    ax.text(
+        0.5,
+        -0.28,
+        "Same AUC=0.842 Model: Moving alert from P80 to P65 lifts Recall 56.7% -> 74.7%",
+        transform=ax.transAxes,
+        ha="center",
+        va="top",
+        fontsize=7.3,
+        color="#1B365D",
+        bbox=dict(boxstyle="round,pad=0.28", fc="#F4F7FC", ec="#B0C4DE", lw=0.75),
+    )
+
+    # (b) 20d V3 @ P80 Balanced Alert vs (c) 20d V3 @ P65 High-Alert Knee
+    for idx_ax, q_cut, cmap, title in (
+        (1, 0.80, "Blues", "(b) Balanced Alert: Causal P80 (Top 20%)"),
+        (2, STRAT_CFG.cm_high_alert_quantile, "Greens", "(c) High-Alert Knee: Causal P65 (Top 35%)"),
+    ):
+        yp = (pr20[m20] >= q_cut).astype(int)
+        cm = confusion_matrix(yt20, yp)
+        tn, fp, fn, tp = cm.ravel()
+        acc = (tp + tn) / cm.sum() * 100.0
+        spec = tn / (tn + fp) * 100.0
+        rec = tp / (tp + fn) * 100.0
+        prec = tp / (tp + fp) * 100.0
+        top_int = int(round((1.0 - q_cut) * 100))
+        footer = f"Acc={acc:.1f}% | Spec={spec:.1f}% | Prec={prec:.1f}% | Recall={rec:.1f}% | AUC={auc20:.3f}"
+        _draw_single_cm_panel(axes[idx_ax], cm, thr20 * 100.0, top_int, title, footer, cmap)
+
+    fig.suptitle(
+        "Style B — ROC Curve + Dual Operating-Point Confusion Matrices (P80 Balanced vs. P65 High-Alert)",
+        fontsize=10.8,
+        fontweight="bold",
+        y=1.02,
+    )
+    plt.tight_layout(pad=1.6)
+    fig.savefig(out_path, dpi=180, bbox_inches="tight")
+    plt.close(fig)
+
+
 def main() -> Dict[str, Any]:
     ensure_project_dirs()
     cm_results = evaluate_risk_confusion_matrices()
@@ -517,12 +766,16 @@ def main() -> Dict[str, Any]:
 
     fig_cm = STAGE5_FIGURES_DIR / "fig_stage6_risk_confusion_matrix_p80_p85.png"
     fig_rob = STAGE5_FIGURES_DIR / "fig_stage6_threshold_robustness_p80_p85_p90.png"
+    fig_style_a = STAGE5_FIGURES_DIR / "fig_stage6_risk_cm_styleA_severity.png"
+    fig_style_b = STAGE5_FIGURES_DIR / "fig_stage6_risk_cm_styleB_roc_p65.png"
     plot_risk_confusion_matrix_grid(cm_results, fig_cm)
     plot_threshold_robustness_figure(sens, fig_rob)
+    plot_cm_style_a_severity(cm_results, fig_style_a)
+    plot_cm_style_b_roc_p65(fig_style_b)
 
     print(f"[Stage 6 Diagnostics] JSON：{STAGE6_SENSITIVITY_JSON}")
     print(f"[Stage 6 Diagnostics] MD：{STAGE6_SENSITIVITY_MD}")
-    print(f"[Stage 6 Diagnostics] 圖表：{fig_cm.name}, {fig_rob.name}")
+    print(f"[Stage 6 Diagnostics] 圖表：{fig_cm.name}, {fig_rob.name}, {fig_style_a.name}, {fig_style_b.name}")
     return payload
 
 

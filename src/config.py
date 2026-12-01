@@ -707,6 +707,8 @@ class StrategySettings:
     soft_vol_20d_scale: float = 0.70  # 20d 預測波動 >= P85 時溫和降權至 0.70x（雙重觸發則為 0.35x）
     # 混淆矩陣與門檻穩健性檢查（僅供診斷驗證非參數孤島，絕不於 OOS 調參替換主設定）
     cm_risk_quantiles: Tuple[float, ...] = (0.80, 0.85)
+    cm_high_alert_quantile: float = 0.65  # 高警戒操作點（ROC 膝部，平衡 Recall 與 Specificity）
+    cm_severity_rv_cutoffs: Tuple[float, ...] = (0.40, 0.50, 0.60)  # 極端風險分級檢驗絕對波動門檻
     sensitivity_risk_quantiles: Tuple[float, ...] = (0.80, 0.85, 0.90)
 
 
