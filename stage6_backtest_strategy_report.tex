@@ -124,7 +124,7 @@
 \begin{center}
     {\LARGE\bfseries\color{NavyBlue} 「聽音辨勢」美股法說會多模態量化預測系統}\\[6pt]
     {\Large\bfseries\color{SlateBlue} Stage 6 交易策略回測實驗、消融比較與最佳策略篩選報告}\\[8pt]
-    {\small\color{gray} FinTech 第 7 組 \quad|\quad Git 分支：\texttt{exp/stage6-backtest} \quad|\quad 嚴格樣本外回測期間：2019-01-15 至 2025-06-16（含 2025 Post-Cutoff）}
+    {\small\color{gray} FinTech 第 7 組 \quad|\quad Git 分支：\texttt{main}（已合併 \texttt{exp/stage6-backtest}） \quad|\quad 嚴格樣本外回測期間：2019-01-15 至 2025-06-16（含 2025 Post-Cutoff）}
 \end{center}
 \vspace{2pt}
 
@@ -138,7 +138,8 @@
 \end{itemize}
 \end{summarybox}
 
-{\small\setlength{\parskip}{1.2pt}\tableofcontents}
+\vspace{-6pt}
+{\footnotesize\linespread{0.90}\selectfont\setlength{\parskip}{0pt}\tableofcontents}
 \newpage
 
 % ==================== 第一節 ====================
@@ -160,10 +161,10 @@
 \texttt{market\_pre} & 21 & $\text{Close}(t-1)$ & 事前 5/20/60/120 日動能與超額報酬（CAR）、20/60 日已實現波動率與比值、Amihud 流動性、60 日最大回撤、\textbf{事前 60 日個股 Beta（\texttt{pre\_beta\_60d}）}、大盤動能與 VIX 水位／分位。 \\
 \texttt{hard\_event} & 11 & 事件日可觀測 & 標準化未預期盈餘（SUE 百分比／差值／擊敗旗標）、盤前／盤後標記（BMO）、報告稿與 Q\&A 字數結構及跨季字數變化。 \\
 \texttt{event\_day\_close\_only} & 5 & $\text{Close}(t=0)$ & 事件日當日報酬、超額報酬、隔夜跳空幅度、盤中反轉幅度與事件日異常成交量倍數。 \\
-\texttt{llm\_sentiment} & 12 & 事件日文本 & 經去識別化後由 \texttt{gpt-4o-mini} 抽取之報告稿／Q\&A 樂觀度（\texttt{optimism\_score}）、語氣落差（\texttt{qa\_tone\_drop}）、不確定／模糊度（\texttt{ambiguity\_score}）、前瞻指引與跨季差分。 \\
-\texttt{embed\_drift} & 6 & 事件日文本 & \texttt{text-embedding-3-small}（1536 維）計算之報告稿與 Q\&A 跨季餘弦語義偏移、管理層與分析師語義分歧及相對過去 4 季移動平均偏離度。 \\
-\texttt{sector\_ohe} & 10 & 靜態屬性 & 11 大 GICS 產業獨熱編碼（以基準產業為對照），吸收產業結構性波動差異。 \\
-\texttt{short\_rv / highfreq / shock / vix} & 13 & $\text{Close}(t-1)$ & 專為短週期與升級版 20 日波動設計：事前 5/10 日 RV、Parkinson / Garman-Klass 高低價區間波動、VIX 期限結構（VIX/VIX3M）與財報跳空衝擊。 \\
+\texttt{llm\_sentiment} & 15 & 事件日文本 & 經去識別化後由 \texttt{gpt-4o-mini} 抽取之報告稿／Q\&A 樂觀度（\texttt{optimism\_score}）、語氣落差（\texttt{qa\_tone\_drop}）、模糊度（\texttt{ambiguity\_score}）、迴避度、指引修正、7 項跨季差分與近 4 季偏離。 \\
+\texttt{embed\_drift} & 8 & 事件日文本 & \texttt{text-embedding-3-small}（1536 維）計算之報告稿／Q\&A 分歧度、跨季／跨年餘弦語義偏移與近 4 季中心偏離（另於訓練視窗內抽取 8 維 TruncatedSVD）。 \\
+\texttt{interactions} & 5 & 事件日跨模態 & 情緒／語義偏移與市場波動／硬財報之領域交互乘積項（如 \texttt{opt\_x\_vix}、\texttt{amb\_x\_rv20}、\texttt{drift\_x\_rv20}）。 \\
+\texttt{short\_quant / short\_mm} & 13 & $\text{Close}(t-1)/t$ & 專為短週期與升級版 20 日波動設計：事前 5 日 RV、5/20 日波動比、高低價振幅、VIX-RV 利差、事件日跳空與多模態背離交互項。 \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -181,11 +182,11 @@
 \toprule
 \textbf{引擎代號} & \textbf{預測目標} & \textbf{模型架構} & \textbf{輸入特徵組} & \textbf{Stage 5 OOS 關鍵指標與角色定位} \\
 \midrule
-\texttt{M0\_quant\_base} & 20 日超額報酬 & Ridge 迴歸 & 事前量價＋硬財報＋產業 & 純量化基準選股引擎（RankIC +0.0488），作為驗證文本增量價值之對照組。 \\
-\texttt{M2\_plus\_embed} & 20 日超額報酬 & Ridge 迴歸 & \texttt{M0} ＋ \texttt{embed\_drift} & \textbf{實戰主力選股引擎}：雜訊低、跨季語義偏移特徵在多頭前 20\% 區分度最強。 \\
-\texttt{M3\_full\_multimodal} & 20 日超額報酬 & Ridge 迴歸 & \texttt{M0} ＋ LLM ＋ Embedding & 全特徵多模態選股引擎（RankIC +0.0618、ICIR +0.427、Q5 均報酬 +1.65\%）。 \\
-\texttt{V3\_full\_20d\_sv} & 20 日年化波動 & Ridge (TS-CV) & 全特徵＋13 維短週期波動 & \textbf{中週期風控引擎}：ROC-AUC \textbf{0.8428}、RankIC \textbf{+0.6496}、QLIKE \textbf{0.3941}（2025 0.2240）。 \\
-\texttt{S3\_full\_5d\_ens} & 5 日年化波動 & Ridge+LGB+XGB & 全特徵＋13 維短週期波動 & \textbf{首週衝擊預警引擎}：ROC-AUC \textbf{0.8158}、QLIKE \textbf{0.4627}、極端高波動（$\ge 60\%$）捕獲率 \textbf{84\%}。 \\
+\texttt{M0\_quant\_base} & 20 日超額報酬 & Ridge 迴歸 & 量價＋硬財報（37 維） & 純量化基準選股引擎（RankIC +0.0488），作為驗證文本增量價值之對照組。 \\
+\texttt{M2\_plus\_embed} & 20 日超額報酬 & Ridge 迴歸 & \texttt{M0}+LLM+Embed+SVD（68 維） & \textbf{實戰主力選股引擎}：完整涵蓋量價、LLM 情緒與 Embedding 偏移，排除高雜訊手工交互項，多頭 Top 20\% 區分度最強。 \\
+\texttt{M3\_full\_multimodal} & 20 日超額報酬 & Ridge 迴歸 & \texttt{M2}＋5 維交互項（73 維） & 全特徵多模態選股引擎（RankIC +0.0618、ICIR +0.427、Q5 均報酬 +1.65\%）。 \\
+\texttt{V3\_full\_20d\_sv} & 20 日年化波動 & Ridge (TS-CV) & 全 78 維＋8 維 SVD（86 維） & \textbf{中週期風控引擎}：ROC-AUC \textbf{0.8428}、RankIC \textbf{+0.6496}、QLIKE \textbf{0.3941}（2025 0.2240）。 \\
+\texttt{S3\_full\_5d\_ens} & 5 日年化波動 & Ridge+LGB+XGB & 全 78 維＋8 維 SVD（86 維） & \textbf{首週衝擊預警引擎}：ROC-AUC \textbf{0.8158}、QLIKE \textbf{0.4627}、極端高波動（$\ge 60\%$）捕獲率 \textbf{84\%}。 \\
 LLM 語義紅燈 & 文本背離指標 & \texttt{gpt-4o-mini} & \texttt{optimism / ambiguity} & 輔助防禦閘門：識別「極低樂觀（$\le P15$）且極高模糊（$\ge P85$）」之高風險管理層表態。 \\
 \bottomrule
 \end{tabularx}
@@ -476,5 +477,121 @@ LLM 語義紅燈 & 文本背離指標 & \texttt{gpt-4o-mini} & \texttt{optimism 
     \item \textbf{存活者偏差揭露（Survivorship Bias）}：120 檔成分股係依現行 S\&P 500 權值代表選取，長期純多頭絕對報酬可能含部分存活者紅利；惟我們同時提供 Beta-Neutral 市場中性消融與同股票池內 \texttt{M2} vs.\ \texttt{M0} 橫斷面對照（+0.119 Net Sharpe），證明多模態文本增量 Alpha 獨立於選樣紅利。
     \item \textbf{未來升級方向 — VIX 條件式波動縮倉（Regime-Conditional Sizing）}：由圖~\ref{fig:diag}(a) 之發現可知，平靜市場（$\text{VIX} < 18$）高波動股貢獻 +0.89\% 成長 Alpha，而恐慌市場（$\text{VIX} \ge 25$）高波動股驟降至 +0.07\%。未來可進一步於樣本外驗證「僅在事前 $\text{VIX} \ge 20$ 時啟動 5 日／20 日溫和縮倉」，可望在市場中性 Portable Alpha 模式下同步突破 \texttt{BN\_L1\_M2\_Embed} 的 0.983 Sharpe 並保有 \texttt{BN\_R4} 的極端防禦力。
 \end{enumerate}
+
+% ==================== 第六節 ====================
+\newpage
+\section{雙冠軍策略深度逐步驟拆解與雙場景設計解析}
+
+為使團隊與評審能完整檢視本專案兩套最終冠軍策略的內部運作細節，本節先說明為何須同時設計「市場中性絕對報酬」與「主動權益純多頭」兩大交易場景，再由特徵輸入、選股閘門、進出場與倉位演算法、到交易明細與逐年實績，完整拆解 \texttt{LO\_R4\_M2\_FullRevised} 與 \texttt{BN\_L1\_M2\_Embed}。
+
+\subsection{市場中性絕對報酬 vs.\ 主動權益純多頭：本質區別與雙場景動機}
+兩大場景代表金融實務中截然不同的資產管理定位與風險收益結構（表~\ref{tab:two_modes}）：
+
+\begin{table}[H]
+\centering
+\caption{市場中性絕對報酬（Beta-Neutral）與主動權益純多頭（Long-Only）核心差異比較}
+\label{tab:two_modes}
+\scriptsize
+\renewcommand{\arraystretch}{0.94}
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{比較維度} & \textbf{市場中性絕對報酬（Beta-Neutral Portable Alpha）} & \textbf{主動權益純多頭（Long-Only Active Equity）} \\
+\midrule
+\textbf{部位結構} & 做多強股 ＋ 同步放空 $\text{Beta} \times \text{SPY}$ 對沖。 & 僅做多強股，未配置資金保留為現金（保守計息 0\%，不放空）。 \\
+\textbf{大盤 Beta 曝險} & 趨近於 \textbf{0}（冠軍實測 \textbf{+0.018}）。 & 動態正 Beta（隨風控自動調節，冠軍實測 \textbf{0.286}）。 \\
+\textbf{報酬來源} & \textbf{100\% 純選股 Alpha}（無論牛熊，僅賺強股跑贏大盤之價差）。 & 美股長期風險溢酬（Beta）＋ 選股 Alpha ＋ 崩盤擇時避險減損。 \\
+\textbf{主要風險來源} & 選股因子失效、極端風格集中（如 2023 七巨頭行情）。 & 系統性大盤熊市崩盤（2020 -33.9\%、2022 -25.4\%、2025 -18.9\%）。 \\
+\textbf{摩擦成本核算} & 雙腿扣費：個股 10 bps ＋ SPY 對沖端 $\text{Beta} \times 2$ bps。 & 單腿扣費：個股 10 bps（另實時扣除每日目標波動調倉成本）。 \\
+\textbf{對應真實產品} & 對沖基金市場中性策略（Market-Neutral Hedge Fund）。 & 主動型美股基金、低波動 Smart-Beta ETF、高夏普權益專戶。 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{為何必須同時評估這兩個場景？}
+\begin{enumerate}
+    \item \textbf{排除美股長牛與存活者紅利幻覺（市場中性場景的必要性）}：2019--2025 年 S\&P 500 累積上漲 +133.6\%，若只測試純多頭，容易將大盤 Beta 誤判為模型能力。市場中性場景把大盤漲跌剝離至 $\text{Beta} \approx 0$，得以在同股票池中客觀證明多模態文本選股（\texttt{M2}）具備獨立純 Alpha（較純量價 \texttt{M0} 淨提升 +0.119 Sharpe）。
+    \item \textbf{展現多尺度波動預警與語義避雷的商業實戰威力（主動純多頭場景的必要性）}：真實資管市場中超過八成資金屬於純多頭帳戶，最痛點為熊市深幅回撤。在無 SPY 空單保護的純多頭下，5 日／20 日波動預警、LLM 語義紅燈與 12\% 目標波動縮放得以完整發揮防禦綜效，將最大回撤由大盤的 -33.92\% 腰斬至 -15.51\%，締造全場最高 1.212 扣費後 Sharpe。
+\end{enumerate}
+
+\subsection{全場總冠軍深度拆解：\texttt{LO\_R4\_M2\_FullRevised}（主動權益純多頭）}
+\begin{enumerate}
+    \item \textbf{步驟一：三引擎模型與輸入特徵（100\% 訓練視窗內擬合）}
+    \begin{itemize}
+        \item \textbf{選股引擎 \texttt{M2\_plus\_embed} Ridge（$\alpha=150$，68 維輸入）}：包含事前量價 \texttt{market\_pre}（21 維）、硬財報與文本結構 \texttt{hard\_event}（11 維）、事件日價量 \texttt{event\_day\_close\_only}（5 維）、LLM 情緒與跨季差分 \texttt{llm\_sentiment}（15 維）、Embedding 跨季偏移 \texttt{embed\_drift}（8 維）及訓練視窗內擬合之 8 維 Embedding TruncatedSVD（報告稿 4 維＋Q\&A 4 維）；排除 \texttt{M3} 中較具雜訊之 5 維手工交互項。
+        \item \textbf{波動預警引擎 \texttt{V3\_full\_20d\_sv}（Ridge TS-CV）與 \texttt{S3\_full\_5d\_ens}（Ridge+LGB+XGB）}：均輸入全 78 維結構化特徵＋8 維 SVD（共 86 維），分別預測 20 日年化波動 $\hat{\sigma}_{20d}$（AUC 0.8428）與 5 日首週波動 $\hat{\sigma}_{5d}$（AUC 0.8158）。
+        \item \textbf{LLM 語義紅燈}：取用去識別化法說會文本抽取之 \texttt{optimism\_score} 與 \texttt{ambiguity\_score}。
+    \end{itemize}
+    \item \textbf{步驟二：嚴格因果選股與雙層風控閘門（僅用 $\text{event\_trading\_date} < t$ 之過去 240 場）}
+    \begin{itemize}
+        \item \textbf{純報酬 Top 20\% 候選篩選}：冷啟動滿 30 場後，依 $\hat{r}_{20d}$ 因果百分位 $\ge 80\%$ 選出 \textbf{679 筆候選事件}。
+        \item \textbf{第一道閘門 — LLM 極端語義背離否決}：若 \texttt{optimism\_score} $\le P15$ 且 \texttt{ambiguity\_score} $\ge P85$，判定管理層悲觀且言詞閃爍而直接放棄，共攔截 \textbf{87 筆}（成功躲過 2025 Post-Cutoff 暴跌 -48.51\% 之 \texttt{UNH\_2025\_Q1}），剩餘 \textbf{592 筆實際進場}。
+        \item \textbf{第二道閘門 — 5d/20d 雙重溫和縮倉}：對 592 筆進場交易依波動因果 P85 給予權重倍數 $m_i$：正常波動 \textbf{1.00x（402 筆，67.9\%）}、僅 5d 爆表 \textbf{0.50x（31 筆，5.2\%）}、僅 20d 偏高 \textbf{0.70x（21 筆，3.5\%）}、5d 與 20d 雙雙爆表 \textbf{0.35x（138 筆，23.3\%）}。
+    \end{itemize}
+    \item \textbf{步驟三：進出場、基礎權重與 12\% 因果目標波動縮放}
+    \begin{itemize}
+        \item 每筆於事件交易日收盤價 $\text{Close}(t=0)$ 建倉、持有 20 交易日至 $\text{Close}(t+20)$ 平倉（日頻重疊部位滾動）。
+        \item 基礎權重 $w_{\text{base},i} = \min\bigl(0.10,\; m_i / \max(\sum_j m_j, 10)\bigr)$；再以截至 $t-1$ 日之過去 20 日未縮放組合年化波動 $\hat{\sigma}_{\text{port},t-1}$ 計算縮放係數 $\text{scale}_t = \text{clip}(12\% / \hat{\sigma}_{\text{port},t-1},\; 0.35,\; 1.00)$（全期平均 0.940、恐慌期最低壓至 0.350，絕不加槓桿），最終權重 $w_{\text{eff},i} = w_{\text{base},i} \times \text{scale}_t$。
+        \item 摩擦成本：進出各扣 10 bps，且每日 $\text{scale}_t$ 變動對所有續抱部位亦實時扣除 10 bps 調倉成本。
+    \end{itemize}
+    \item \textbf{步驟四：完整交易實績與逐年對照 S\&P 500}：全期 1,614 交易日中有 1,457 日持股、平均總曝險 \textbf{40.93\%}、年換手 \textbf{6.21x}、勝率 \textbf{58.1\%}、盈虧比 \textbf{1.56}、單筆平均淨報酬 \textbf{+1.51\%}。表~\ref{tab:lo_yearly} 顯示其 \textbf{7 年中 6 年正報酬}，且於 2022 升息熊市與 2025 Post-Cutoff 關稅震盪均遠勝大盤！
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\caption{主動權益總冠軍 \texttt{LO\_R4\_M2\_FullRevised} vs.\ S\&P 500 2019--2025 分年度實績對照（扣費後）}
+\label{tab:lo_yearly}
+\scriptsize
+\renewcommand{\arraystretch}{0.92}
+\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{@{}c c c c c c c@{}}
+\toprule
+\textbf{日曆年} & \textbf{\texttt{LO\_R4} 淨報酬} & \textbf{\texttt{LO\_R4} Sharpe} & \textbf{\texttt{LO\_R4} MDD} & \textbf{S\&P 500 報酬} & \textbf{S\&P 500 Sharpe} & \textbf{S\&P 500 MDD} \\
+\midrule
+2019 & +13.31\% & +1.85 & \textbf{-3.47\%} & +25.10\% & +2.02 & -6.84\% \\
+2020（疫情崩盤） & +9.13\% & \textbf{+0.73} & \textbf{-15.51\%} & +16.26\% & +0.61 & -33.92\% \\
+2021 & +20.14\% & \textbf{+2.33} & \textbf{-3.11\%} & +26.89\% & +1.88 & -5.21\% \\
+\textbf{2022（升息熊市）} & \textbf{+15.41\%} & \textbf{+1.29} & \textbf{-5.54\%} & \textbf{-19.44\%} & -0.78 & -25.42\% \\
+2023 & -0.86\% & -0.05 & \textbf{-8.73\%} & +24.23\% & +1.74 & -10.28\% \\
+2024 & +10.00\% & +1.52 & \textbf{-3.97\%} & +23.31\% & +1.72 & -8.48\% \\
+\textbf{2025 (Post-Cutoff)} & \textbf{+7.95\%} & \textbf{+2.25} & \textbf{-1.72\%} & +2.57\% & +0.35 & -18.90\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{市場中性冠軍深度拆解：\texttt{BN\_L1\_M2\_Embed}（Beta-Neutral Portable Alpha）}
+\begin{enumerate}
+    \item \textbf{極簡單引擎＋事前 Beta 對沖設計}：沿用同一套 68 維 \texttt{M2\_plus\_embed} Ridge 選股引擎，每日因果滾動 240 場取 Top 20\%，共 \textbf{679 筆全部以等權倍數 1.00x 進場}（不啟用無條件波動縮倉或語義攔截，以完整保留平靜市場下高成長股之 +0.89\% PEAD Alpha）。
+    \item \textbf{雙腿進出場與精準 Beta-Neutral 對沖}：於 $\text{Close}(t=0)$ 買入強股 $w_i = \min(0.10,\; 1.0/\max(N_t, 10))$，並同步依嚴格事前可觀測（截至 $\text{Close}(t-1)$）之 60 日個股 Beta 放空 $h_i = \text{clip}(\texttt{pre\_beta\_60d}_i,\; 0.50,\; 1.50)$ 倍之 SPY，持有 20 交易日平倉。實測 679 筆多頭平均截尾 Beta 為 \textbf{0.850}（遠低於 1.0），這正是原版固定放空 1.0x SPY 出現結構性負 Beta 拖累之根本原因；改採動態 Beta 對沖後，全期實際組合對 S\&P 500 Beta 精準歸零至 \textbf{+0.018}。
+    \item \textbf{雙腿成本與實績表現}：進出場各扣個股 10 bps ＋ $h_i \times 2$ bps SPY 成本（均單邊 11.7 bps）。全期 1,479/1,614 日活躍、平均多頭曝險 53.19\%、年換手 7.57x、勝率 51.4\%、盈虧比 1.22、單筆平均淨超額報酬 +0.54\%，締造扣費後 \textbf{Sharpe 0.983}（扣費前 1.232）、年化淨報酬 \textbf{+6.95\%}（累積 \textbf{+53.81\%}）、MDD -14.55\%；分年度於 2019（+8.48\%）、2021（+17.97\%）、2022 熊市（\textbf{+25.20\%}，SR 2.85）、2024（+4.30\%）與 2025 Post-Cutoff（+0.47\%）均呈穩健正收益。
+\end{enumerate}
+
+\subsection{雙冠軍核心規格與實績並排總表}
+表~\ref{tab:champ_side_by_side} 彙整兩大冠軍策略由特徵輸入到 2025 Post-Cutoff 績效之全維度並排規格，供實務部署與簡報決策直接參照。
+
+\begin{table}[H]
+\centering
+\caption{兩大冠軍策略核心組件、交易明細與全期／2025 Post-Cutoff 績效並排總表}
+\label{tab:champ_side_by_side}
+\scriptsize
+\renewcommand{\arraystretch}{0.92}
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{拆解項目} & \textbf{主動權益總冠軍 \texttt{LO\_R4\_M2\_FullRevised}} & \textbf{市場中性冠軍 \texttt{BN\_L1\_M2\_Embed}} \\
+\midrule
+\textbf{選股模型與輸入特徵} & \texttt{M2\_plus\_embed} Ridge（60 維＋8 維 SVD = \textbf{68 維}） & \texttt{M2\_plus\_embed} Ridge（60 維＋8 維 SVD = \textbf{68 維}） \\
+\textbf{波動／語義風控模型} & 20d \texttt{V3}（86 維）＋5d \texttt{S3}（86 維）＋LLM 語義紅燈 & 不啟用縮倉／攔截（以 Beta-Neutral 精準對沖系統風險） \\
+\textbf{因果選股與閘門明細} & 679 候選 $\to$ 語義攔截 87 筆 $\to$ \textbf{592 筆進場}（1.0x: 402 / 0.5x: 31 / 0.7x: 21 / 0.35x: 138） & 679 候選全部以 \textbf{1.0x 等權進場}（0 攔截、0 縮倉） \\
+\textbf{對沖與目標波動縮放} & 無放空（現金 0\%）＋12\% 因果目標波動（均 scale 0.940） & 動態放空 $\text{clip}(\texttt{pre\_beta\_60d}, 0.5, 1.5) \times \text{SPY}$（均 Beta 0.850） \\
+\textbf{進出場與交易成本} & $\text{Close}(t=0) \to \text{Close}(t+20)$；個股 10 bps＋調倉 10 bps & $\text{Close}(t=0) \to \text{Close}(t+20)$；個股 10 bps＋SPY $\text{Beta} \times 2$ bps \\
+\textbf{曝險 / 年換手 / 勝率 / PF} & 平均曝險 40.93\% / 換手 6.21x / 勝率 \textbf{58.1\%} / PF \textbf{1.56} & 多頭曝險 53.19\% / 換手 7.57x / 勝率 51.4\% / PF 1.22 \\
+\textbf{扣費前 / 扣費後 Sharpe} & 1.344 / \textbf{1.212}（Sortino 1.159、Calmar \textbf{0.75}） & 1.232 / \textbf{0.983}（Sortino 0.981、Calmar 0.48） \\
+\textbf{年化 / 累積 / 波動 / MDD} & \textbf{+11.59\%} / \textbf{+101.85\%} / 9.41\% / \textbf{-15.51\%} & +6.95\% / +53.81\% / \textbf{7.09\%} / -14.55\% \\
+\textbf{實際對 S\&P 500 Beta} & 0.286（低 Beta 防禦型多頭） & \textbf{+0.018}（近乎完美市場中性） \\
+\textbf{2025 Post-Cutoff 實績} & \textbf{+7.95\%}（SR \textbf{+2.25}、MDD 僅 \textbf{-1.72\%}） & +0.47\%（SR +0.19、MDD -4.72\%） \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \end{document}
