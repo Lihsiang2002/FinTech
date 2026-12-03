@@ -27,6 +27,7 @@ RAW_MARKET_OHLCV_PATH: Path = RAW_DIR / "market_ohlcv_raw.parquet"
 RAW_MACRO_INDEX_PATH: Path = RAW_DIR / "macro_index_raw.parquet"
 RAW_EPS_SUE_PATH: Path = RAW_DIR / "eps_sue_raw.parquet"
 RAW_NYSE_CALENDAR_PATH: Path = RAW_DIR / "nyse_calendar.parquet"
+RAW_RISK_FREE_IRX_PATH: Path = RAW_DIR / "risk_free_irx_raw.parquet"
 
 CLEAN_DIR: Path = DATA_DIR / "02_clean"
 CLEAN_TRANSCRIPTS_DIR: Path = CLEAN_DIR / "transcripts_clean"
@@ -68,6 +69,10 @@ STAGE5_20D_SV_METRICS_JSON: Path = OUTPUTS_DIR / "stage5_20d_shortvol_metrics.js
 STAGE5_20D_SV_REPORT_MD: Path = OUTPUTS_DIR / "stage5_20d_shortvol_report.md"
 STAGE6_METRICS_JSON: Path = OUTPUTS_DIR / "stage6_backtest_metrics.json"
 STAGE6_REPORT_MD: Path = OUTPUTS_DIR / "stage6_backtest_report.md"
+STAGE6_SENSITIVITY_JSON: Path = OUTPUTS_DIR / "stage6_threshold_sensitivity.json"
+STAGE6_SENSITIVITY_MD: Path = OUTPUTS_DIR / "stage6_threshold_sensitivity.md"
+STAGE6_STAT_SIG_JSON: Path = OUTPUTS_DIR / "stage6_stat_significance.json"
+STAGE6_STAT_SIG_MD: Path = OUTPUTS_DIR / "stage6_stat_significance_report.md"
 
 ENV_FILE_CANDIDATES: Tuple[Path, ...] = (
     PROJECT_ROOT / "config.env",
@@ -703,9 +708,37 @@ class StrategySettings:
     soft_shock_5d_scale: float = 0.50  # 5d 預測波動 >= P85 時縮減至半倉（保留 Alpha 同時腰斬首週衝擊）
     soft_vol_20d_quantile: float = 0.85  # 20d 預測波動溫和降權門檻（P85）
     soft_vol_20d_scale: float = 0.70  # 20d 預測波動 >= P85 時溫和降權至 0.70x（雙重觸發則為 0.35x）
+    # 混淆矩陣與門檻穩健性檢查（僅供診斷驗證非參數孤島，絕不於 OOS 調參替換主設定）
+    cm_risk_quantiles: Tuple[float, ...] = (0.80, 0.85)
+    cm_high_alert_quantile: float = 0.65  # 高警戒操作點（ROC 膝部，平衡 Recall 與 Specificity）
+    cm_severity_rv_cutoffs: Tuple[float, ...] = (0.40, 0.50, 0.60)  # 極端風險分級檢驗絕對波動門檻
+    sensitivity_risk_quantiles: Tuple[float, ...] = (0.80, 0.85, 0.90)
 
 
 STRAT_CFG = StrategySettings()
+
+
+@dataclass(frozen=True)
+class StatSigSettings:
+    """Stage 6 統計顯著性與公平基準對照實驗事前鎖定參數（Pre-Registered, Zero P-Hacking）。"""
+
+    random_seed: int = 42
+    newey_west_lags: int = 20  # 對應 20 交易日重疊持有視窗
+    quarterly_nw_lags: int = 2  # 對應 26 季橫斷面 RankIC 序列相關修正
+    bootstrap_iters: int = 5000  # Circular / Stationary Block Bootstrap 重抽樣次數
+    bootstrap_block_len: int = 20  # 區塊長度 = 20 交易日
+    dsr_n_trials: int = 22  # Stage 6 實際回測策略組數（誠實多重檢定校正）
+    dsr_sensitivity_trials: Tuple[int, ...] = (10, 22, 40)
+    alpha_levels: Tuple[float, ...] = (0.10, 0.05, 0.01)
+    irx_ticker: str = "^IRX"  # 13 週美國國庫券年化殖利率（%）
+    irx_start_date: str = "2018-01-01"
+    irx_end_date: str = "2026-01-01"
+    spy_vt_cost_bps_one_way: float = 2.0  # SPY 目標波動基準每日調倉單邊成本
+    power_alpha: float = 0.05
+    power_target: float = 0.80
+
+
+STAT_CFG = StatSigSettings()
 
 
 def ensure_project_dirs() -> None:

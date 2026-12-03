@@ -123,6 +123,10 @@ def assign_three_engine_signals(
     top_pct: float = STRAT_CFG.top_pct,
     lookback: int = STRAT_CFG.causal_lookback_events,
     min_history: int = STRAT_CFG.causal_min_history,
+    shock_5d_q: float = STRAT_CFG.shock_5d_veto_quantile,
+    soft_vol_20d_q: float = STRAT_CFG.soft_vol_20d_quantile,
+    sem_opt_low_q: float = STRAT_CFG.sem_opt_low_quantile,
+    sem_amb_high_q: float = STRAT_CFG.sem_amb_high_quantile,
 ) -> pd.DataFrame:
     """按交易日嚴格因果產生進場訊號、雙紅燈避雷標記與反波動率權重倍數（僅用 < t 之歷史事件）。"""
     df = oos_df.sort_values(["event_trading_date", "event_id"]).reset_index(drop=True).copy()
@@ -169,10 +173,10 @@ def assign_three_engine_signals(
                     raw_selected[idx] = True
                     pr_v5 = float(np.mean(ref_v5 <= vol5[idx]))
                     pr_v20 = float(np.mean(ref_v20 <= vol20[idx]))
-                    v5_flag = spec.use_5d_shock_veto and (pr_v5 >= STRAT_CFG.shock_5d_veto_quantile)
+                    v5_flag = spec.use_5d_shock_veto and (pr_v5 >= shock_5d_q)
                     sem_flag = spec.use_semantic_veto and (
-                        float(np.mean(ref_opt <= opt[idx])) <= STRAT_CFG.sem_opt_low_quantile
-                        and float(np.mean(ref_amb <= amb[idx])) >= STRAT_CFG.sem_amb_high_quantile
+                        float(np.mean(ref_opt <= opt[idx])) <= sem_opt_low_q
+                        and float(np.mean(ref_amb <= amb[idx])) >= sem_amb_high_q
                     )
                     veto_5d[idx] = v5_flag
                     veto_sem[idx] = sem_flag
@@ -191,10 +195,10 @@ def assign_three_engine_signals(
                             mult_val = 1.0
 
                         # 溫和高波動縮倉（嚴格因果分位，保留高波動 PEAD Alpha 同時約束尾部衝擊）
-                        if spec.use_5d_soft_scale and pr_v5 >= STRAT_CFG.shock_5d_veto_quantile:
+                        if spec.use_5d_soft_scale and pr_v5 >= shock_5d_q:
                             soft_5d[idx] = True
                             mult_val *= STRAT_CFG.soft_shock_5d_scale
-                        if spec.use_20d_soft_scale and pr_v20 >= STRAT_CFG.soft_vol_20d_quantile:
+                        if spec.use_20d_soft_scale and pr_v20 >= soft_vol_20d_q:
                             soft_20d[idx] = True
                             mult_val *= STRAT_CFG.soft_vol_20d_scale
                         raw_mult[idx] = mult_val
@@ -311,6 +315,7 @@ def simulate_stage6_backtest(
     net_arr = np.zeros(n_days, dtype=np.float64)
     turnover_arr = np.zeros(n_days, dtype=np.float64)
     exposure_arr = np.zeros(n_days, dtype=np.float64)
+    net_dollar_exp_arr = np.zeros(n_days, dtype=np.float64)
     scale_arr = np.ones(n_days, dtype=np.float64)
 
     ann_sqrt = float(np.sqrt(QUANT_CFG.trading_days_per_year))
@@ -349,6 +354,7 @@ def simulate_stage6_backtest(
         day_cost = 0.0
         day_turn = 0.0
         day_exp = 0.0
+        day_net_exp = 0.0
 
         for sym, mult, h_ratio, is_entry, is_exit in slots:
             w_base = min(STRAT_CFG.max_single_weight, mult / denom)
@@ -360,6 +366,7 @@ def simulate_stage6_backtest(
             day_unscaled += w_base * slot_r
             day_gross += w_eff * slot_r
             day_exp += w_eff
+            day_net_exp += w_eff * (1.0 - h_ratio) if mode == "portable_alpha" else w_eff
 
             unit_cost = stock_cost_rate + h_ratio * spy_cost_rate
             if is_entry:
@@ -379,6 +386,7 @@ def simulate_stage6_backtest(
         net_arr[di] = day_gross - day_cost
         turnover_arr[di] = day_turn
         exposure_arr[di] = day_exp
+        net_dollar_exp_arr[di] = day_net_exp
         prev_scale = cur_scale
 
     spx_sim = spx_ret_series.loc[sim_dates].fillna(0.0).to_numpy(dtype=np.float64)
@@ -390,6 +398,7 @@ def simulate_stage6_backtest(
             "spx_ret": spx_sim,
             "turnover": turnover_arr,
             "exposure": exposure_arr,
+            "net_dollar_exposure": net_dollar_exp_arr,
             "vol_scale": scale_arr,
         }
     )
