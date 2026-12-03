@@ -27,6 +27,7 @@ RAW_MARKET_OHLCV_PATH: Path = RAW_DIR / "market_ohlcv_raw.parquet"
 RAW_MACRO_INDEX_PATH: Path = RAW_DIR / "macro_index_raw.parquet"
 RAW_EPS_SUE_PATH: Path = RAW_DIR / "eps_sue_raw.parquet"
 RAW_NYSE_CALENDAR_PATH: Path = RAW_DIR / "nyse_calendar.parquet"
+RAW_RISK_FREE_IRX_PATH: Path = RAW_DIR / "risk_free_irx_raw.parquet"
 
 CLEAN_DIR: Path = DATA_DIR / "02_clean"
 CLEAN_TRANSCRIPTS_DIR: Path = CLEAN_DIR / "transcripts_clean"
@@ -70,6 +71,8 @@ STAGE6_METRICS_JSON: Path = OUTPUTS_DIR / "stage6_backtest_metrics.json"
 STAGE6_REPORT_MD: Path = OUTPUTS_DIR / "stage6_backtest_report.md"
 STAGE6_SENSITIVITY_JSON: Path = OUTPUTS_DIR / "stage6_threshold_sensitivity.json"
 STAGE6_SENSITIVITY_MD: Path = OUTPUTS_DIR / "stage6_threshold_sensitivity.md"
+STAGE6_STAT_SIG_JSON: Path = OUTPUTS_DIR / "stage6_stat_significance.json"
+STAGE6_STAT_SIG_MD: Path = OUTPUTS_DIR / "stage6_stat_significance_report.md"
 
 ENV_FILE_CANDIDATES: Tuple[Path, ...] = (
     PROJECT_ROOT / "config.env",
@@ -713,6 +716,29 @@ class StrategySettings:
 
 
 STRAT_CFG = StrategySettings()
+
+
+@dataclass(frozen=True)
+class StatSigSettings:
+    """Stage 6 統計顯著性與公平基準對照實驗事前鎖定參數（Pre-Registered, Zero P-Hacking）。"""
+
+    random_seed: int = 42
+    newey_west_lags: int = 20  # 對應 20 交易日重疊持有視窗
+    quarterly_nw_lags: int = 2  # 對應 26 季橫斷面 RankIC 序列相關修正
+    bootstrap_iters: int = 5000  # Circular / Stationary Block Bootstrap 重抽樣次數
+    bootstrap_block_len: int = 20  # 區塊長度 = 20 交易日
+    dsr_n_trials: int = 22  # Stage 6 實際回測策略組數（誠實多重檢定校正）
+    dsr_sensitivity_trials: Tuple[int, ...] = (10, 22, 40)
+    alpha_levels: Tuple[float, ...] = (0.10, 0.05, 0.01)
+    irx_ticker: str = "^IRX"  # 13 週美國國庫券年化殖利率（%）
+    irx_start_date: str = "2018-01-01"
+    irx_end_date: str = "2026-01-01"
+    spy_vt_cost_bps_one_way: float = 2.0  # SPY 目標波動基準每日調倉單邊成本
+    power_alpha: float = 0.05
+    power_target: float = 0.80
+
+
+STAT_CFG = StatSigSettings()
 
 
 def ensure_project_dirs() -> None:

@@ -315,6 +315,7 @@ def simulate_stage6_backtest(
     net_arr = np.zeros(n_days, dtype=np.float64)
     turnover_arr = np.zeros(n_days, dtype=np.float64)
     exposure_arr = np.zeros(n_days, dtype=np.float64)
+    net_dollar_exp_arr = np.zeros(n_days, dtype=np.float64)
     scale_arr = np.ones(n_days, dtype=np.float64)
 
     ann_sqrt = float(np.sqrt(QUANT_CFG.trading_days_per_year))
@@ -353,6 +354,7 @@ def simulate_stage6_backtest(
         day_cost = 0.0
         day_turn = 0.0
         day_exp = 0.0
+        day_net_exp = 0.0
 
         for sym, mult, h_ratio, is_entry, is_exit in slots:
             w_base = min(STRAT_CFG.max_single_weight, mult / denom)
@@ -364,6 +366,7 @@ def simulate_stage6_backtest(
             day_unscaled += w_base * slot_r
             day_gross += w_eff * slot_r
             day_exp += w_eff
+            day_net_exp += w_eff * (1.0 - h_ratio) if mode == "portable_alpha" else w_eff
 
             unit_cost = stock_cost_rate + h_ratio * spy_cost_rate
             if is_entry:
@@ -383,6 +386,7 @@ def simulate_stage6_backtest(
         net_arr[di] = day_gross - day_cost
         turnover_arr[di] = day_turn
         exposure_arr[di] = day_exp
+        net_dollar_exp_arr[di] = day_net_exp
         prev_scale = cur_scale
 
     spx_sim = spx_ret_series.loc[sim_dates].fillna(0.0).to_numpy(dtype=np.float64)
@@ -394,6 +398,7 @@ def simulate_stage6_backtest(
             "spx_ret": spx_sim,
             "turnover": turnover_arr,
             "exposure": exposure_arr,
+            "net_dollar_exposure": net_dollar_exp_arr,
             "vol_scale": scale_arr,
         }
     )
