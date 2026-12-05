@@ -1,0 +1,1047 @@
+% !TEX program = xelatex
+\documentclass[11pt, a4paper]{article}
+
+% ==================== 基礎版面與中文字型 ====================
+\usepackage[top=2.1cm, bottom=2.1cm, left=1.9cm, right=1.9cm, headheight=22pt]{geometry}
+\usepackage{xeCJK}
+\usepackage{fontspec}
+
+\setCJKmainfont{Microsoft JhengHei}[
+    BoldFont = Microsoft JhengHei Bold,
+    AutoFakeSlant = 0.15
+]
+\setCJKsansfont{Microsoft JhengHei}[
+    BoldFont = Microsoft JhengHei Bold,
+    AutoFakeSlant = 0.15
+]
+\setCJKmonofont{Microsoft JhengHei}
+
+\setmainfont{Calibri}[
+    BoldFont = Calibri Bold,
+    ItalicFont = Calibri Italic,
+    BoldItalicFont = Calibri Bold Italic
+]
+\setmonofont{Consolas}[Scale=0.86]
+
+% 適度放寬行距，提升閱讀透氣感
+\linespread{1.18}\selectfont
+
+% ==================== 常用套件 ====================
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins, breakable}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc, fit, backgrounds, shapes.geometric}
+
+% ==================== 繁體中文化標籤 ====================
+\renewcommand{\contentsname}{目錄}
+\renewcommand{\figurename}{圖}
+\renewcommand{\tablename}{表}
+
+% ==================== 正式報告色彩設定 ====================
+\definecolor{NavyPrimary}{RGB}{18, 46, 82}
+\definecolor{SlateBlue}{RGB}{44, 82, 138}
+\definecolor{AccentTeal}{RGB}{18, 112, 108}
+\definecolor{AccentGreen}{RGB}{28, 118, 72}
+\definecolor{AccentRed}{RGB}{170, 36, 36}
+\definecolor{AccentAmber}{RGB}{176, 110, 16}
+\definecolor{LightBg}{RGB}{245, 248, 252}
+\definecolor{GreenBg}{RGB}{241, 250, 245}
+\definecolor{WarmBg}{RGB}{255, 249, 239}
+\definecolor{TealBg}{RGB}{239, 249, 248}
+\definecolor{RedBg}{RGB}{254, 244, 244}
+\definecolor{BorderGray}{RGB}{200, 210, 224}
+\definecolor{MutedText}{RGB}{95, 105, 120}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=NavyPrimary,
+    urlcolor=SlateBlue,
+    citecolor=SlateBlue,
+    pdftitle={聽音辨勢：美股法說會多模態量化預測與策略回測研究——期末專題總結報告},
+    pdfauthor={FinTech 第 7 組}
+}
+
+% ==================== 頁首頁尾與章節樣式 ====================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{MutedText} 聽音辨勢：美股法說會多模態量化預測與策略研究}
+\fancyhead[R]{\small\color{MutedText} FinTech 期末專題正式報告｜第 7 組}
+\fancyfoot[C]{\small\color{MutedText} 第 \thepage\ 頁，共 \pageref{LastPage}\ 頁}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\usepackage{titlesec}
+\titleformat{\section}{\large\bfseries\color{NavyPrimary}}{\thesection.}{0.55em}{}[\titlerule]
+\titleformat{\subsection}{\normalsize\bfseries\color{SlateBlue}}{\thesubsection}{0.45em}{}
+\titlespacing*{\section}{0pt}{16pt}{7pt}
+\titlespacing*{\subsection}{0pt}{11pt}{4pt}
+
+\captionsetup{font={small}, labelfont={bf, color=NavyPrimary}, skip=5pt}
+\setlist[itemize]{itemsep=3.2pt, topsep=3.5pt, leftmargin=1.5em}
+\setlist[enumerate]{itemsep=3.2pt, topsep=3.5pt, leftmargin=1.6em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\emergencystretch=3em
+
+% ==================== 自訂視覺方塊 ====================
+\newtcolorbox{abstractbox}[1]{
+    colback=LightBg,
+    colframe=NavyPrimary,
+    fonttitle=\bfseries,
+    title=#1,
+    boxrule=0.85pt,
+    arc=3pt,
+    left=10pt, right=10pt, top=7pt, bottom=7pt,
+    breakable
+}
+
+\newtcolorbox{warningbox}[1]{
+    colback=WarmBg,
+    colframe=AccentRed,
+    fonttitle=\bfseries,
+    title=#1,
+    boxrule=0.85pt,
+    arc=3pt,
+    left=10pt, right=10pt, top=6pt, bottom=6pt,
+    breakable
+}
+
+\newtcolorbox{rigorbox}[1]{
+    colback=TealBg,
+    colframe=AccentTeal,
+    fonttitle=\bfseries,
+    title=#1,
+    boxrule=0.85pt,
+    arc=3pt,
+    left=10pt, right=10pt, top=6pt, bottom=6pt,
+    breakable
+}
+
+\newtcolorbox{mathbox}[1]{
+    enhanced,
+    colback=LightBg!65!white,
+    colframe=BorderGray,
+    borderline west={2.8pt}{0pt}{NavyPrimary},
+    fonttitle=\small\bfseries,
+    coltitle=NavyPrimary,
+    colbacktitle=LightBg,
+    title=#1,
+    boxrule=0.6pt,
+    arc=3pt,
+    left=10pt, right=10pt, top=6pt, bottom=6pt
+}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+% ==================== 正式封面頁 ====================
+\thispagestyle{empty}
+
+\begin{tcolorbox}[
+    enhanced,
+    colback=NavyPrimary,
+    colframe=NavyPrimary,
+    arc=4pt,
+    left=15pt, right=15pt, top=14pt, bottom=14pt
+]
+    {\small\color{BorderGray}金融科技專題研究｜期末正式總結報告（Final Project Report）}\\[6pt]
+    {\LARGE\bfseries\color{white}聽音辨勢：美股法說會多模態量化預測與策略研究}\\[4pt]
+    {\normalsize\color{BorderGray}結合去識別化大型語言模型語氣評分、區段語義偏移與多尺度波動預警之實證驗證}\\[10pt]
+    \noindent\color{BorderGray}\rule{\linewidth}{0.5pt}\\[8pt]
+    {\small\color{white}
+    \textbf{研究團隊}：FinTech 第 7 組（114064529 彭莅翔、114064535 江孟霖、114064519 黃啟銜、112191073 黃文妤）\\[3pt]
+    \textbf{研究標的}：美股 S\&P 500 成分股（橫跨 GICS 11 大產業共 120 檔，2016--2025 年 4,412 場有效法說會）\\[3pt]
+    \textbf{樣本外回測}：2019-01-15 至 2025-06-16（3,054 場 OOS，含 2025 年 1--5 月 Post-Cutoff 獨立驗證 223 場）\\[3pt]
+    \textbf{報告日期}：2026 年 12 月 4 日
+    }
+\end{tcolorbox}
+
+\vspace{7pt}
+
+% 四大核心成果卡片
+\noindent
+\begin{tabularx}{\textwidth}{@{}XXXX@{}}
+\begin{tcolorbox}[colback=LightBg, colframe=NavyPrimary, arc=3pt, boxrule=0.75pt, left=4pt, right=4pt, top=5pt, bottom=5pt, height=2.35cm, valign=center]
+    \centering
+    {\scriptsize\color{SlateBlue}\textbf{去識別化雙軌語義引擎}}\\[2pt]
+    {\Large\bfseries\color{NavyPrimary}\$4.97 USD}\\[2pt]
+    {\scriptsize 4,412 場 100\% 完成\\重測信度 $\rho=0.992$}
+\end{tcolorbox} &
+\begin{tcolorbox}[colback=GreenBg, colframe=AccentGreen, arc=3pt, boxrule=0.75pt, left=4pt, right=4pt, top=5pt, bottom=5pt, height=2.35cm, valign=center]
+    \centering
+    {\scriptsize\color{AccentGreen}\textbf{20 日超額報酬排序}}\\[2pt]
+    {\Large\bfseries\color{AccentGreen}ICIR +44\%}\\[2pt]
+    {\scriptsize \texttt{M2} 26 季 RankIC $p=0.030$\\IC 波動收斂 $p=0.0002$}
+\end{tcolorbox} &
+\begin{tcolorbox}[colback=TealBg, colframe=AccentTeal, arc=3pt, boxrule=0.75pt, left=4pt, right=4pt, top=5pt, bottom=5pt, height=2.35cm, valign=center]
+    \centering
+    {\scriptsize\color{AccentTeal}\textbf{雙尺度波動風險預警}}\\[2pt]
+    {\Large\bfseries\color{AccentTeal}AUC 0.843}\\[2pt]
+    {\scriptsize 候選池劇震捕獲 \textbf{79.2\%}\\致命漏報全期僅 \textbf{1.5\%}}
+\end{tcolorbox} &
+\begin{tcolorbox}[colback=WarmBg, colframe=AccentAmber, arc=3pt, boxrule=0.75pt, left=4pt, right=4pt, top=5pt, bottom=5pt, height=2.35cm, valign=center]
+    \centering
+    {\scriptsize\color{AccentAmber}\textbf{真實利率下旗艦顯著性}}\\[2pt]
+    {\Large\bfseries\color{AccentRed}CAPM $\alpha$ +6.7\%}\\[2pt]
+    {\scriptsize 多頭 SR \textbf{1.10} ($p=0.004$)\\中性 SR \textbf{0.95} ($\beta=0.02$)}
+\end{tcolorbox}
+\end{tabularx}
+
+\vspace{7pt}
+
+\begin{abstractbox}{研究摘要（Executive Summary）}
+\small
+本研究旨在驗證：\textbf{在嚴格控制過去股價動能與硬財報盈餘驚喜（EPS Surprise）且零未來資料洩漏的前提下，利用 AI 解析美股法說會「言外之意」與「跨季敘事轉向」，能否對事後股價超額報酬（PEAD）與已實現波動率產生具統計顯著性與實戰價值的預測力？}
+
+我們以橫跨 11 大 GICS 產業之 \textbf{120 檔 S\&P 500 成分股（2016--2025 年共 4,412 場法說會）}為基盤，完成簡報／Q\&A 雙區段切分與三層確定性去識別化，並以僅 \textbf{\$4.97 美元}整合 \texttt{gpt-4o-mini} 語氣評分與 \texttt{text-embedding-3-small} 區段語義偏移，於 \textbf{2019--2025 年（3,054 場 OOS，含 2025 Post-Cutoff 獨立期 223 場）}展開跨尺度滾動建模、日頻扣費回測、風險 Recall 稽核與事前註冊統計檢定。核心實證成果如下：
+
+\begin{enumerate}[itemsep=3pt, topsep=3pt]
+    \item \textbf{語義訊號真實且正交互補}：盲測下同步重現 2020 疫情、2021 復甦與 2025 關稅三大總經轉折；兩套語義高度正交（$|\rho|\le 0.141$），並量化證實管理層「簡報樂觀、Q\&A 轉保守」落差（$-8.65$ 分）。
+    \item \textbf{確立時間尺度分工與穩定度躍升}：法說會語義於 \textbf{20 日視窗}將 26 季橫斷面 RankIC 由純量價不顯著（$p=0.118$）推入 \textbf{5\% 顯著（\texttt{M2} $p=0.030$）}，跨季 IC 波動顯著收斂 23\%（$p=0.0002$）；波動預警補齊短週期微結構後，20 日 AUC 躍升至 \textbf{0.8428}（$p<0.00001$），5 日語義顯著降低首週 QLIKE 損失（$p=0.032$）。
+    \item \textbf{雙場景實戰旗艦均達真實利率下統計顯著}（計入單邊 10 bps、對沖與調倉費，並扣除 2.523\% 真實 3M 美債無風險利率）：
+    \begin{itemize}[itemsep=1.5pt, topsep=2pt]
+        \item \textbf{主動權益旗艦（\texttt{LO\_R4\_M2\_FullRevised}）}：Excess Sharpe \textbf{1.098}（$R_f=0$ 下 \textbf{1.212}，NW $p=0.0042$）、\textbf{CAPM $\alpha=+6.66\%$（$p=0.023$）}，最大回撤由大盤 $-33.92\%$ 砍半至 \textbf{$-15.51\%$}，且 2022 熊市大漲 $+15.41\%$、2025 Post-Cutoff 續賺 $+7.95\%$。
+        \item \textbf{市場中性旗艦（\texttt{BN\_L1\_M2\_Embed}）}：對大盤嚴格零 Beta（$\beta=+0.018, p=0.378$），Excess Sharpe \textbf{0.953}（NW $p=0.0288$）、\textbf{CAPM 純 $\alpha=+6.52\%$（$p=0.040$）}。
+    \end{itemize}
+    \item \textbf{高風險攔截與誠實統計邊界}：在 679 筆實際候選池中，波動預警對極端劇震（$\ge 50\%$）捕獲率達 \textbf{79.2\%}；\texttt{P80/P85/P90} 門檻與無執行時間差之 \texttt{Open(t=0)} 進場皆維持穩健。同時依 6.40 年檢定力分析誠實揭露高度相關策略間之單獨 Sharpe 差值尚未達 5\% 雙尾顯著。
+\end{enumerate}
+\end{abstractbox}
+
+\newpage
+{\small\setlength{\parskip}{2pt}\tableofcontents}
+\vspace{8pt}
+
+% ==================== 第一章 ====================
+\section{研究背景、核心問題與系統總體設計}
+
+\subsection{研究動機：為何聚焦法說會非結構化語義？}
+在高度效率的美股市場中，硬財報數字（EPS、營收）於公布瞬間即由演算法定價，化為難以參與的隔夜跳空。相對地，季度法說會（Earnings Conference Call）動輒上萬字，蘊含兩類市場需耗時數週消化的深層訊號：
+\begin{itemize}
+    \item \textbf{言外之意與臨場破綻}：管理層在潤飾過的開場簡報（Prepared Remarks）與華爾街分析師追問（Q\&A）之間的語氣落差、前瞻模糊度與迴避態度。
+    \item \textbf{跨季敘事結構轉向}：企業討論重心從「擴產成長」悄然轉為「去庫存、關稅或成本控管」的隱性語義漂移，往往領先驅動盈餘公告後價格漂移（PEAD）與股價波動放大。
+\end{itemize}
+
+\subsection{防範三大失真來源之總體研究架構}
+金融 AI 研究最常見三大陷阱為：\textbf{未來資料洩漏}、\textbf{LLM 預訓練記憶作弊}與\textbf{多重檢定過擬合}。本研究建立六階段全閉環架構（圖~\ref{fig:arch_overview}），並於全流程嵌入五道防洩漏護欄與 60 項自動化檢核測試，確保結果經得起學術與實務審查。
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    node distance=0.45cm and 0.45cm,
+    stage/.style={
+        rectangle, rounded corners=4pt, draw=NavyPrimary, thick,
+        fill=LightBg, align=left, font=\footnotesize,
+        text width=4.95cm, inner sep=6pt, minimum height=1.68cm
+    },
+    tag/.style={
+        rectangle, rounded corners=2pt, fill=SlateBlue, text=white,
+        font=\tiny\bfseries, inner sep=2pt
+    },
+    arr/.style={-{Stealth[length=2.4mm]}, thick, color=SlateBlue}
+]
+% Row 1
+\node[stage] (s1) {
+    \textbf{\color{NavyPrimary}一、多模態資料基盤}\\[2pt]
+    120 檔 S\&P 500（11 產業均衡）\\
+    10 年法說會＋還原價＋VIX＋EPS\\
+    \color{AccentTeal}\scriptsize 逆向驗證 ET 時區、唯讀基準快照
+};
+\node[tag, anchor=north east] at ($(s1.north east)+(-4pt,-4pt)$) {基盤層};
+
+\node[stage, right=0.5cm of s1] (s2) {
+    \textbf{\color{NavyPrimary}二、去識別化與時間對齊}\\[2pt]
+    簡報 / Q\&A 雙區段切分（99.0\%）\\
+    三層確定性去識別＋NYSE 日曆\\
+    \color{AccentTeal}\scriptsize 4,412 場有效、別名殘留 \textbf{0 筆}
+};
+\node[tag, anchor=north east] at ($(s2.north east)+(-4pt,-4pt)$) {防洩漏};
+
+\node[stage, right=0.5cm of s2] (s3) {
+    \textbf{\color{NavyPrimary}三、雙軌 AI 語義引擎}\\[2pt]
+    LLM 精細語氣評分（0--100 分）\\
+    區段 Embedding 偏移與語義主軸\\
+    \color{AccentTeal}\scriptsize 總費 \$4.97、兩訊號正交 ($|\rho|\le 0.14$)
+};
+\node[tag, anchor=north east] at ($(s3.north east)+(-4pt,-4pt)$) {語義層};
+
+% Row 2
+\node[stage, below=0.72cm of s3] (s4) {
+    \textbf{\color{NavyPrimary}四、跨尺度滾動建模}\\[2pt]
+    78 維特徵（含 13 項短週期波動）\\
+    2019--2025（3,054 OOS＋淨空期）\\
+    \color{AccentTeal}\scriptsize 20d ICIR +44\%、波動 AUC 0.843
+};
+\node[tag, anchor=north east] at ($(s4.north east)+(-4pt,-4pt)$) {建模層};
+
+\node[stage, left=0.5cm of s4] (s5) {
+    \textbf{\color{NavyPrimary}五、多引擎策略與回測}\\[2pt]
+    因果 240 場門檻、雙邊扣費與調倉\\
+    Beta-Neutral ＋ 5d/20d 溫和縮倉\\
+    \color{AccentTeal}\scriptsize 多頭 SR \textbf{1.21}、中性 SR \textbf{0.98}
+};
+\node[tag, anchor=north east] at ($(s5.north east)+(-4pt,-4pt)$) {策略層};
+
+\node[stage, left=0.5cm of s5] (s6) {
+    \textbf{\color{NavyPrimary}六、Recall 與顯著性稽核}\\[2pt]
+    679 候選池 Recall ＋ P80/85/90\\
+    真實 T-Bill、公平基準與 \texttt{Open(t=0)}\\
+    \color{AccentTeal}\scriptsize 雙冠軍 CAPM $\alpha$ 均達 5\% 顯著
+};
+\node[tag, anchor=north east] at ($(s6.north east)+(-4pt,-4pt)$) {驗證層};
+
+\draw[arr] (s1.east) -- (s2.west);
+\draw[arr] (s2.east) -- (s3.west);
+\draw[arr] (s3.south) -- (s4.north);
+\draw[arr] (s4.west) -- (s5.east);
+\draw[arr] (s5.west) -- (s6.east);
+\end{tikzpicture}
+\caption{「聽音辨勢」多模態量化預測與實戰驗證系統總體研究架構圖}
+\label{fig:arch_overview}
+\end{figure}
+
+% ==================== 第二章 ====================
+\section{資料基盤建置與多模態語義特徵工程}
+
+\subsection{資料獲取、樣本池設計與嚴格防洩漏前處理}
+為確保結論不淪為單一科技板塊 Beta 或受硬財報數字混淆，本研究整合五大資料源並建立三道資料護欄：
+\begin{itemize}
+    \item \textbf{產業均衡樣本池}：橫跨 GICS 全部 11 大產業均衡遴選 \textbf{120 檔 S\&P 500 代表股}（2016--2025 年共 4,478 場法說會、中位數近 9,000 字），並銜接 10 組歷史代碼更名（如 \texttt{FB}$\to$\texttt{META}）。
+    \item \textbf{市場行情與硬財報對照基準}：整合 10 年除權息還原日線股價（359,040 筆）、S\&P 500、VIX、官方 NYSE 日曆（含 26 個半日市）及分析師共識 EPS 盈餘驚喜（SUE，配對率 \textbf{97.9\%}），用於嚴格控制財報數字。
+    \item \textbf{可交易時間對齊}：逆向驗證原始時間戳為美東時間（高峰落於 17:00 與 08:30）；凡盤中／盤後召開（64.1\%）一律保守順延至下一交易日 $t=0$，完全排除無法事前參與之隔夜跳空。
+    \item \textbf{雙區段切分與三層確定性去識別化}：以講者切分規則分離開場簡報與 Q\&A（成功率 \textbf{99.02\%}），確立 \textbf{4,412 場（98.53\%）}有效樣本；再以專屬詞典遮蔽公司／品牌、高管／分析師姓名與年份季度（保留金額數字），防範 LLM 記憶作弊——全量稽核 \textbf{120 檔核心別名殘留 0 筆}，人工抽檢全數通過。
+\end{itemize}
+
+\subsection{雙軌 AI 語義引擎與多模態特徵匯流架構}
+為同時捕捉「顯性語氣變化」與「隱性主題轉移」，我們採先導驗證再全量執行的紀律，以總費用僅 \textbf{\$4.97 美元}完成全量 4,412 場之雙軌語義抽取，並與結構化市場／財報特徵匯流送入雙任務機器學習模型（圖~\ref{fig:ml_pipeline}）：
+\begin{itemize}
+    \item \textbf{LLM 抽象語氣評分（\texttt{gpt-4o-mini}，費用 \$4.41）}：保留知識截止日後之 \textbf{2025 年 1--5 月（223 場）}作獨立考場。經煙霧測試將 1--5 粗分升級為 \textbf{0--100 精細解耦量表}，獨立評定簡報與 Q\&A 樂觀度、語氣落差（Tone Drop）、模糊度、迴避度與財測方向（$-2\sim+2$）並計算跨季差分；30 場重測信度達 Spearman $\rho = \mathbf{0.9920}$，全量 100\% 零失敗。
+    \item \textbf{區段級語義偏移與主軸（\texttt{text-embedding-3-small}，費用 \$0.514）}：對去識別化簡報與 Q\&A 零截斷加權產出 8,824 筆 1,536 維向量，一方面計算 \textbf{8 項嚴格 Point-in-Time 餘弦距離}（場內背離、QoQ、YoY、四季質心偏移），另一方面於每個滾動訓練視窗內降維抽取 \textbf{8 維核心語義主軸}捕捉方向性主題結構。
+\end{itemize}
+
+% ==================== 新增圖 A：多模態特徵到機器學習建模系統架構圖 ====================
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    every node/.style={font=\footnotesize},
+    box_navy/.style={rectangle, rounded corners=4pt, draw=NavyPrimary, thick, fill=LightBg, align=flush center, inner sep=5.5pt},
+    box_teal/.style={rectangle, rounded corners=4pt, draw=AccentTeal, thick, fill=TealBg, align=flush center, inner sep=5.5pt},
+    box_amber/.style={rectangle, rounded corners=4pt, draw=AccentAmber, thick, fill=WarmBg, align=flush center, inner sep=5.5pt},
+    box_green/.style={rectangle, rounded corners=4pt, draw=AccentGreen, thick, fill=GreenBg, align=flush center, inner sep=5.5pt},
+    box_out/.style={rectangle, rounded corners=4pt, draw=NavyPrimary, line width=1pt, fill=white, align=flush center, inner sep=5pt},
+    arr/.style={-{Stealth[length=2.3mm]}, thick, color=SlateBlue},
+    arr_g/.style={-{Stealth[length=2.3mm]}, thick, color=AccentGreen},
+    arr_t/.style={-{Stealth[length=2.3mm]}, thick, color=AccentTeal}
+]
+
+% All 4 tiers strictly span x = 0.0 to x = 16.4 (center = 8.2)
+
+% Tier 1: Raw Inputs & Preprocessing (y = 0)
+\node[box_navy, anchor=west, text width=4.0cm, minimum height=1.35cm] (raw_text) at (0.0, 0) {
+    \textbf{\color{NavyPrimary}原始法說會逐字稿}\\[2pt]
+    \scriptsize 120 檔 S\&P 500（2016--2025）\\
+    \scriptsize 4,412 場有效・中位數 9,000 字
+};
+
+\node[box_navy, anchor=west, text width=5.4cm, minimum height=1.35cm] (preproc) at (4.95, 0) {
+    \textbf{\color{NavyPrimary}文本前處理與防洩漏淨化}\\[2pt]
+    \scriptsize 1. 簡報 / Q\&A 雙區段切分（99.02\%）\\
+    \scriptsize 2. 三層確定性去識別（別名殘留 \textbf{0 筆}）
+};
+
+\node[box_amber, anchor=east, text width=4.9cm, minimum height=1.35cm] (raw_mkt) at (16.4, 0) {
+    \textbf{\color{AccentAmber}結構化市場與財報資料}\\[2pt]
+    \scriptsize 除權息還原股價 ＋ S\&P 500 / VIX\\
+    \scriptsize 分析師共識 EPS 驚喜（SUE 97.9\%）
+};
+
+% Tier 2: Dual AI Semantic Engines & Quant Features (y = -2.35)
+\node[box_teal, anchor=west, text width=4.85cm, minimum height=1.68cm] (llm) at (0.0, -2.35) {
+    \textbf{\color{AccentTeal}LLM 抽象語氣引擎}\\[-1pt]
+    {\scriptsize\texttt{gpt-4o-mini}（重測 $\rho=0.992$）}\\[2pt]
+    \scriptsize 輸出 \textbf{15 維抽象語氣特徵}\\
+    \scriptsize 樂觀度・語氣落差・模糊/迴避・財測
+};
+
+\node[box_teal, anchor=center, text width=4.95cm, minimum height=1.68cm] (emb) at (8.2, -2.35) {
+    \textbf{\color{AccentTeal}區段 Embedding 引擎}\\[-1pt]
+    {\scriptsize\texttt{text-embedding-3-small}（1,536 維）}\\[2pt]
+    \scriptsize 輸出 \textbf{8 維敘事偏移距離}（QoQ/YoY）\\
+    \scriptsize ＋ 區段原始向量（供視窗內降維）
+};
+
+\node[box_amber, anchor=east, text width=4.9cm, minimum height=1.68cm] (quant) at (16.4, -2.35) {
+    \textbf{\color{AccentAmber}價量微結構與硬財報特徵}\\[-1pt]
+    {\scriptsize 截斷至 $\text{Close}(t-1)$ / $\text{Close}(t=0)$}\\[2pt]
+    \scriptsize 輸出 \textbf{50 維量化特徵}（SUE、動能、\\
+    \scriptsize 事件日反應、13 項短週期波動）
+};
+
+% Tier 3: Zero-Leakage Feature Fusion & Train-Only Window (y = -4.55)
+\node[rectangle, rounded corners=5pt, draw=AccentRed, dashed, line width=1pt, fill=RedBg, anchor=center, text width=16.0cm, minimum height=1.28cm, align=flush center] (fusion) at (8.2, -4.55) {
+    \textbf{\color{AccentRed}多模態特徵匯流（最高 86 維）與滾動訓練視窗內擬合（Fit on Train Only）}\\[4pt]
+    \scriptsize
+    \fcolorbox{BorderGray}{white}{\strut 極值截斷與缺值填補} $\to$
+    \fcolorbox{BorderGray}{white}{\strut Z-Score 標準化} $\to$
+    \fcolorbox{BorderGray}{white}{\strut Embedding 8 維主軸降維（SVD）}
+    \quad\textbf{\color{AccentRed}［嚴守 20d / 5d Purge Gap］}
+};
+
+% Tier 4: Task-Specific ML Models & Dual Outputs
+\node[box_green, anchor=west, text width=7.55cm, minimum height=1.42cm] (ml_ret) at (0.0, -6.58) {
+    \textbf{\color{AccentGreen}任務 A：超額報酬預測模型（一階矩・低訊噪比）}\\[2pt]
+    \scriptsize 模型選擇：\textbf{強正則 L2-Ridge（\texttt{M2} 實戰主力）}\\
+    \scriptsize 壓制高維雜訊；20 日 26 季 RankIC \textbf{5\% 顯著（$p=0.030$）}
+};
+
+\node[box_teal, anchor=east, text width=7.55cm, minimum height=1.42cm] (ml_vol) at (16.4, -6.58) {
+    \textbf{\color{AccentTeal}任務 B：已實現波動預警模型（二階矩・高訊噪比）}\\[2pt]
+    \scriptsize 模型選擇：\textbf{Ridge TS-CV（\texttt{V3}）＋ 樹/線性集成（\texttt{S3}）}\\
+    \scriptsize 對數目標＋殘差修正；20d AUC \textbf{0.843}、5d QLIKE \textbf{$p=0.032$}
+};
+
+\node[box_out, draw=AccentGreen, anchor=west, text width=7.55cm, minimum height=0.88cm] (out_ret) at (0.0, -8.18) {
+    \textbf{\color{AccentGreen}輸出 1：預期 20 日個股超額報酬 $\hat{r}_{20d}$}\\[1pt]
+    \scriptsize 導入第 4 章引擎 1：橫斷面排序篩選 Top 20\% 多頭候選池
+};
+
+\node[box_out, draw=AccentTeal, anchor=east, text width=7.55cm, minimum height=0.88cm] (out_vol) at (16.4, -8.18) {
+    \textbf{\color{AccentTeal}輸出 2：預期 5 日／20 日年化波動率 $\hat{\sigma}_{5d}, \hat{\sigma}_{20d}$}\\[1pt]
+    \scriptsize 導入第 4--5 章引擎 3：風險預警、劇震捕獲與部位縮倉
+};
+
+% Arrows
+\draw[arr] (raw_text.east) -- (preproc.west);
+\draw[arr] (preproc.south) -- ++(0,-0.28) -| (llm.north);
+\draw[arr] (preproc.south) -- ++(0,-0.28) -| (emb.north);
+\draw[arr] (raw_mkt.south) -- (quant.north);
+
+\draw[arr] (llm.south) -- (llm.south |- fusion.north);
+\draw[arr] (emb.south) -- (emb.south |- fusion.north);
+\draw[arr] (quant.south) -- (quant.south |- fusion.north);
+
+\draw[arr_g] (ml_ret.north |- fusion.south) -- (ml_ret.north);
+\draw[arr_t] (ml_vol.north |- fusion.south) -- (ml_vol.north);
+\draw[arr_g] (ml_ret.south) -- (out_ret.north);
+\draw[arr_t] (ml_vol.south) -- (out_vol.north);
+
+\end{tikzpicture}%
+}
+\caption{多模態資料前處理、雙軌 AI 語義抽取與「任務分離」雙輸出機器學習預測系統架構圖}
+\label{fig:ml_pipeline}
+\end{figure}
+
+\begin{mathbox}{核心數學定義（一）：Point-in-Time 區段語義偏移與跨季質心距離}
+\small
+令企業 $i$ 於第 $q$ 季法說會之去識別化開場簡報與問答單位語義向量分別為 $\mathbf{e}_{i,q}^{\text{prep}}, \mathbf{e}_{i,q}^{\text{qa}} \in \mathbb{R}^{1536}$（$\|\mathbf{e}\|_2=1$），兩者等權歸一化為全場向量 $\mathbf{e}_{i,q}^{\text{full}}$。任意兩向量之語義偏移定義為餘弦距離（Cosine Distance）：
+\begin{equation}
+d_{\cos}(\mathbf{u}, \mathbf{v}) = 1 - \frac{\mathbf{u}^\top \mathbf{v}}{\|\mathbf{u}\|_2 \|\mathbf{v}\|_2} \in [0, 2]
+\end{equation}
+據此可計算場內背離 $d_{\cos}(\mathbf{e}_{i,q}^{\text{prep}}, \mathbf{e}_{i,q}^{\text{qa}})$、季對季偏移 $d_{\cos}(\mathbf{e}_{i,q}, \mathbf{e}_{i,q-1})$、排除季節性之年對年偏移 $d_{\cos}(\mathbf{e}_{i,q}, \mathbf{e}_{i,q-4})$，以及嚴格僅使用過去 2--4 季歷史向量（排除當季與未來）之\textbf{過去四季質心偏移}：
+\begin{equation}
+\bar{\mathbf{c}}_{i,q} = \frac{\sum_{k=1}^{4} \mathbf{e}_{i,q-k}}{\left\|\sum_{k=1}^{4} \mathbf{e}_{i,q-k}\right\|_2}, \qquad
+\text{Drift}_{i,q}^{\text{4Q}} = d_{\cos}\!\left(\mathbf{e}_{i,q},\, \bar{\mathbf{c}}_{i,q}\right)
+\end{equation}
+\end{mathbox}
+
+\subsection{語義探索核心實證發現}
+在尚未導入任何股價預測模型前，雙軌語義即展現三項高度可信的金融結構（圖~\ref{fig:macro_cycle}）：
+\begin{itemize}
+    \item \textbf{管理層「報喜不報憂」行為量化}：4,412 場開場簡報平均樂觀度達 \textbf{68.39}，進入分析師追問 Q\&A 後顯著滑落至 \textbf{59.75}（平均落差 \textbf{$-8.65$ 分}），且跨產業呈現合理光譜（科技 70.4 最積極、民生必需 66.0 最保守）。
+    \item \textbf{盲測重現 10 年三大總經轉折（圖~\ref{fig:macro_cycle}）}：在完全遮蔽公司名與年份下，系統同步捕捉 \textbf{2020 疫情年}（10 年最低樂觀度 64.36、最高模糊度 48.46）、\textbf{2021 景氣繁榮}（10 年最高樂觀度 71.01、最強財測上修 $+0.65$）與 \textbf{2025 關稅劇變}（2025 財年 158 場，創 10 年最高年對年偏移 \textbf{0.1229}）。
+    \item \textbf{商業本質保真與雙軌正交性}：去識別化後同公司跨季語義相似度仍達 \textbf{0.910--0.935}（高於跨產業 0.790--0.867）；全部 Embedding 偏移與 LLM 情緒之相關皆滿足 \textbf{$|\rho|\le 0.141$}，證實「語氣好壞」與「話題轉向」互補不重複。
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{outputs/figures/fig_stage3_macro_cycle.png}
+    \caption{去識別化盲測下之 10 年總經週期重現（2016--2025，4,412 場法說會）：左圖為 LLM 語氣與模糊度演變，右圖為 Embedding 跨季／跨年敘事偏移，兩套引擎同步精準偵測 2020 疫情、2021 復甦與 2025 關稅政策劇變。}
+    \label{fig:macro_cycle}
+\end{figure}
+
+% ==================== 第三章 ====================
+\section{跨尺度多模態預測建模與實證結果}
+
+\subsection{零洩漏滾動驗證框架與「任務分離」模型選擇}
+為杜絕時序洩漏與部分美股企業（如 NVDA、CRM）早財年錯位陷阱，本研究採\textbf{事件交易日曆年擴充式滾動驗證（Expanding Walk-Forward）}，並配合嚴格微觀事件對齊與硬性淨空期（圖~\ref{fig:timeline_leakage}）。
+
+% ==================== 新增圖 B：雙層零洩漏時序與 7 折滾動驗證時間軸 ====================
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize]
+
+% ===== Panel (a): Micro Event Timeline =====
+\node[anchor=west, font=\footnotesize\bfseries, color=NavyPrimary] at (0, 2.58) {(a) 單一法說會事件微觀時間對齊（嚴格排除盤後至開盤之隔夜跳空）};
+
+% Base line
+\draw[-{Stealth[length=2.2mm]}, thick, color=NavyPrimary] (0.2, 1.35) -- (16.2, 1.35);
+
+% Segments
+\fill[LightBg, draw=NavyPrimary, rounded corners=2pt] (0.3, 1.05) rectangle (4.9, 1.65);
+\node[align=flush center, color=NavyPrimary] at (2.6, 1.35) {\textbf{事前特徵視窗}\\截斷至 $\text{Close}(t-1)$};
+
+\fill[WarmBg, draw=AccentAmber, rounded corners=2pt] (5.5, 1.05) rectangle (8.3, 1.65);
+\node[align=flush center, color=AccentAmber] at (6.9, 1.35) {\textbf{隔夜跳空區}\\完全排除・不計報酬};
+
+\fill[GreenBg, draw=AccentGreen, rounded corners=2pt] (9.1, 1.05) rectangle (15.7, 1.65);
+\node[align=flush center, color=AccentGreen] at (12.4, 1.35) {\textbf{可交易持有與事後標籤期（$t+1 \sim t+20$）}\\計算 20 日超額報酬與已實現波動（另設 5 日短窗）};
+
+% Key event pins
+\draw[AccentRed, dashed, thick] (5.2, 0.45) -- (5.2, 1.98);
+\node[fill=RedBg, draw=AccentRed, rounded corners=2pt, inner sep=2.5pt, align=flush center] at (5.2, 0.32) {\textbf{\color{AccentRed}盤後法說會 (64.1\%)}\\保守順延至次交易日 $t=0$};
+
+\draw[AccentGreen, thick] (8.7, 0.45) -- (8.7, 1.98);
+\node[fill=GreenBg, draw=AccentGreen, rounded corners=2pt, inner sep=2.5pt, align=flush center] at (8.7, 2.02) {\textbf{\color{AccentGreen}$\text{Close}(t=0)$ 建倉}};
+\node[color=MutedText, align=flush center] at (12.4, 0.32) {另設徹底剔除事件日收盤特徵之 \texttt{Open(t=0)} 無時間差敏感度檢驗（第 6 章）};
+
+% Divider
+\draw[BorderGray, dashed] (0, -0.25) -- (16.4, -0.25);
+
+% ===== Panel (b): Macro 7-Fold Expanding Walk-Forward =====
+\node[anchor=west, font=\footnotesize\bfseries, color=NavyPrimary] at (0, -0.62) {(b) 宏觀 7 折擴充式滾動驗證（2019--2025 共 3,054 場 OOS，含 2025 Post-Cutoff 獨立期 223 場）};
+
+% Year axis header (x = 2.6 + (year - 2016)*1.38)
+\foreach \yr/\idx in {2016/0, 2017/1, 2018/2, 2019/3, 2020/4, 2021/5, 2022/6, 2023/7, 2024/8, 2025/9} {
+    \pgfmathsetmacro{\xpos}{2.6 + \idx * 1.38}
+    \node[color=MutedText, font=\scriptsize\bfseries] at (\xpos, -1.05) {\yr};
+    \draw[BorderGray!70, thin] (\xpos, -1.25) -- (\xpos, -4.45);
+}
+
+% Folds 1 to 6
+\foreach \fold/\endyr/\yrow in {1/3/1, 2/4/2, 3/5/3, 4/6/4, 5/7/5, 6/8/6} {
+    \pgfmathsetmacro{\ypos}{-1.15 - \yrow * 0.44}
+    \pgfmathsetmacro{\xtrainend}{2.6 + \endyr * 1.38 - 0.16}
+    \pgfmathsetmacro{\xteststart}{2.6 + \endyr * 1.38}
+    \pgfmathsetmacro{\xtestend}{2.6 + (\endyr + 1) * 1.38}
+    \pgfmathtruncatemacro{\testyr}{2018 + \fold}
+    \node[anchor=east, color=NavyPrimary] at (2.45, \ypos) {Fold \fold\ (\testyr)};
+    \fill[SlateBlue!78, rounded corners=1.5pt] (2.6, \ypos-0.14) rectangle (\xtrainend, \ypos+0.14);
+    \fill[AccentRed] (\xtrainend, \ypos-0.14) rectangle (\xteststart, \ypos+0.14);
+    \fill[AccentGreen!80, rounded corners=1.5pt] (\xteststart, \ypos-0.14) rectangle (\xtestend, \ypos+0.14);
+}
+
+% Fold 7: 2025 Post-Cutoff (Jan-May)
+\pgfmathsetmacro{\ypos}{-1.15 - 7 * 0.44}
+\pgfmathsetmacro{\xtrainend}{2.6 + 9 * 1.38 - 0.16}
+\pgfmathsetmacro{\xteststart}{2.6 + 9 * 1.38}
+\pgfmathsetmacro{\xtestend}{2.6 + 9.52 * 1.38}
+\node[anchor=east, font=\scriptsize\bfseries, color=AccentAmber] at (2.45, \ypos) {Fold 7 (2025*)};
+\fill[SlateBlue!78, rounded corners=1.5pt] (2.6, \ypos-0.14) rectangle (\xtrainend, \ypos+0.14);
+\fill[AccentRed] (\xtrainend, \ypos-0.14) rectangle (\xteststart, \ypos+0.14);
+\fill[AccentAmber!88, rounded corners=1.5pt] (\xteststart, \ypos-0.14) rectangle (\xtestend, \ypos+0.14);
+\node[anchor=west, font=\tiny\bfseries, color=AccentAmber] at (\xtestend+0.08, \ypos) {Post-Cutoff (223 場)};
+
+% Legend
+\fill[SlateBlue!78] (1.6, -4.82) rectangle (2.05, -4.62);
+\node[anchor=west] at (2.12, -4.72) {擴充式訓練期（標準化與 SVD 僅於此擬合）};
+
+\fill[AccentRed] (8.15, -4.82) rectangle (8.42, -4.62);
+\node[anchor=west] at (8.50, -4.72) {Purge Gap（20d / 5d 淨空期）};
+
+\fill[AccentGreen!80] (12.25, -4.82) rectangle (12.70, -4.62);
+\node[anchor=west] at (12.78, -4.72) {OOS 測試年};
+
+\fill[AccentAmber!88] (14.55, -4.82) rectangle (15.00, -4.62);
+\node[anchor=west] at (15.08, -4.72) {2025 隔離期};
+
+\end{tikzpicture}%
+}
+\caption{雙層零未來洩漏驗證框架：(a) 單一事件可交易對齊與隔夜跳空隔離；(b) 2019--2025 共 7 折 Expanding Walk-Forward 滾動切分、硬性 Purge Gap 與 2025 Post-Cutoff 獨立考場。}
+\label{fig:timeline_leakage}
+\end{figure}
+
+透過遞進特徵消融（純量價 \texttt{M0/S0/V0} $\to$ ＋LLM $\to$ ＋Embedding $\to$ 全多模態）與跨模型家族（L2-Ridge、Ridge TS-CV、ElasticNet、Huber、淺樹 LightGBM / XGBoost）對照，我們確立\textbf{「任務分離（Task-Specific）」最優建模原則}：
+\begin{itemize}
+    \item \textbf{報酬預測採強正則 L2-Ridge}：一階矩報酬訊噪比極低，淺樹 LightGBM / XGBoost 仍嚴重過擬合（樣本外 RankIC 僅 $0.00\sim0.01$）；強正則 \textbf{L2-Ridge} 有效壓制高維共線變異，將 20 日 RankIC 穩固於 $+0.0568\sim\mathbf{+0.0618}$。
+    \item \textbf{波動預測採對數目標＋線性/樹集成}：二階矩波動訊噪比高，20 日波動由納入 13 項短週期微結構之 \textbf{Ridge TS-CV（\texttt{V3}）}奪冠；5 日首週衝擊則以 Ridge＋LightGBM＋XGBoost 集成（\texttt{S3}）兼顧低損失與極端捕捉力。
+\end{itemize}
+
+\begin{mathbox}{核心數學定義（二）：可交易標籤、任務分離目標函式、Jensen 修正與評估指標}
+\small
+\textbf{1. 事後 $H$ 交易日超額報酬與年化已實現波動率}（$H\in\{5, 10, 20\}$，自 $\text{Close}(t=0)$ 起算，完全排除隔夜跳空）：
+\begin{equation}
+y_{i,H}^{\text{ret}} = \left(\frac{P_{i, t+H}}{P_{i,t}} - 1\right) - \left(\frac{P_{\text{SPX}, t+H}}{P_{\text{SPX}, t}} - 1\right), \qquad
+\sigma_{i,H} = \sqrt{252}\cdot\sqrt{\frac{1}{H-1}\sum_{s=1}^{H}\left(r_{i, t+s} - \bar{r}_{i,H}\right)^2}
+\end{equation}
+\textbf{2. 任務 A（L2-Ridge 選股目標）與任務 B（對數波動 Jensen 無偏還原）}（所有截斷、標準化 $\tilde{\mathbf{x}}_i$ 與殘差變異 $\hat{s}_{\text{tr}}^2$ 皆嚴格僅於訓練視窗 $\mathcal{D}_{\text{tr}}$ 內擬合）：
+\begin{equation}
+\hat{\boldsymbol{\beta}}_{\text{Ridge}} = \arg\min_{\boldsymbol{\beta}}\left\{\sum_{i\in\mathcal{D}_{\text{tr}}}\left(y_i^{\text{ret}} - \beta_0 - \tilde{\mathbf{x}}_i^\top\boldsymbol{\beta}\right)^2 + \lambda\|\boldsymbol{\beta}\|_2^2\right\}, \qquad
+\hat{\sigma}_{i,H} = \exp\!\left(\widehat{\ln\sigma}_{i,H} + \tfrac{1}{2}\hat{s}_{\text{tr}}^2\right)
+\end{equation}
+其中 $\hat{s}_{\text{tr}}^2 = \operatorname{clip}\!\left(\operatorname{Var}_{\text{tr}}(\ln\sigma - \widehat{\ln\sigma}),\, 0,\, 0.25\right)$ 校正對數空間指數還原之 Jensen 偏差，確保預測變異數無偏。\\[3pt]
+\textbf{3. 排序穩定度（ICIR）與非對稱波動風險損失（QLIKE，對低估極端波動施以重罰）}：
+\begin{equation}
+\text{ICIR} = \frac{\overline{\text{RankIC}}}{\operatorname{Std}(\text{RankIC})}, \qquad
+\mathcal{L}_{\text{QLIKE}}(\sigma_i, \hat{\sigma}_i) = \frac{\sigma_i^2}{\hat{\sigma}_i^2} - \ln\!\left(\frac{\sigma_i^2}{\hat{\sigma}_i^2}\right) - 1
+\end{equation}
+\end{mathbox}
+
+\subsection{任務 A（超額報酬）：時間尺度分化與 AI 語義帶來的穩定度顯著躍升}
+表~\ref{tab:stage5_summary} 上半部與圖~\ref{fig:horizon_dynamics} 揭示兩項關鍵實證發現：
+\begin{enumerate}
+    \item \textbf{純量價走短線，法說會語義走中線（圖~\ref{fig:horizon_dynamics}(d)）}：純量價（\texttt{M0}）之預測穩定度（ICIR）於 10 日見頂後衰退；多模態模型（\texttt{M3}）則隨期程拉長\textbf{嚴格單調攀升（5 日 $+0.017 \to$ 10 日 $+0.275 \to$ 20 日 $+0.427$）}，證實語義屬 2--4 週中慢速消化訊號。
+    \item \textbf{AI 語義使 26 季 RankIC 跨入 5\% 顯著，且優勢集中於右側強股}：20 日視窗下，\texttt{M0} 跨季波動過大未達顯著（NW $t=1.62, p=0.118$）；導入 LLM 與 Embedding 後，\textbf{\texttt{M2}（$p=0.0301$，Wilcoxon $p=0.0232$）}與 \textbf{\texttt{M3}（$p=0.0244$）雙雙達 5\% 顯著}，跨季 IC 標準差顯著收斂 23\%（$p=0.0002$，ICIR $+44\%$），且於 2025 Post-Cutoff（$n=223$）全面勝過 \texttt{M0}（$+0.100\sim+0.130$ vs.\ $+0.093$）。最看多組 Q5 均值由 $+1.21\%$ 躍升至 \textbf{\texttt{M2} 的 $+1.69\%$}，故實戰純多頭／中性選股選定維度最純淨的 \texttt{M2} 為主力引擎。
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{outputs/figures/fig_5d_vs_20d_prediction.png}
+    \caption{跨期程（5 日、10 日、20 日）訊號時間尺度分化實證：右下圖 (d) 清楚展示純量價動能（虛線）在 10 日後衰減，而多模態語義模型（藍實線）之報酬 ICIR 隨期程拉長單調攀升並於 20 日全面反超。}
+    \label{fig:horizon_dynamics}
+\end{figure}
+
+\subsection{任務 B（已實現波動率）：雙尺度預警大突破與來源誠實拆解}
+表~\ref{tab:stage5_summary} 下半部與圖~\ref{fig:vol_compare} 呈現雙尺度波動預警成果與配對檢定：
+\begin{itemize}
+    \item \textbf{補齊 13 項短週期特徵帶來極顯著躍升}：引入「5 日高低點真實震幅（單因子第 1 名）」等微結構特徵後，20 日 \texttt{V3} 之高波動 \textbf{ROC-AUC 由 0.8216 躍升至 0.8428（DeLong $z=5.33, p<0.00001$）}，2025 關稅期 QLIKE 大降 25\% 至 0.224；5 日 \texttt{S3} 極端劇震（$\ge 60\%$）捕捉率衝上 \textbf{83.3\%}，高低風險組真實波動倍數達 \textbf{2.45 倍}。
+    \item \textbf{誠實拆解語義之邊際統計貢獻}：配對檢定顯示，\textbf{5 日首週衝擊上多模態語義顯著降低 QLIKE 風險損失（\texttt{S3} vs.\ \texttt{S0}，DM $t=-2.14, p=0.0320$）}，且 2025 獨立期由緊湊多模態 \texttt{S1b} 奪冠；20 日 \texttt{V3} 雖全指標微幅領先 \texttt{V0}（AUC 0.8428 vs.\ 0.8414），但未達 5\% 顯著（$p=0.261$），反映 20 日升級主力源自短週期量價微結構，語義扮演首週衝擊與政策劇變期之關鍵補強。
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Stage 5 雙任務、雙期程樣本外預測成果與核心統計檢定總表（2019--2025 OOS，$n=3{,}054$）}
+\label{tab:stage5_summary}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+\textbf{預測任務} & \textbf{模型與消融組別} & \textbf{主排序指標} & \textbf{穩定度 / 損失} & \textbf{關鍵統計檢定（雙尾 $p$）} & \textbf{2025 Post-Cutoff} & \textbf{實戰角色} \\
+\midrule
+20d 報酬 & \texttt{M0} 純量價＋硬財報 & IC $+0.0568$ & ICIR $+0.297$ (Std 0.192) & NW $t=1.62$ ($p=0.118$, n.s.) & IC $+0.0926$ & 純量價基準 \\
+20d 報酬 & \textbf{\texttt{M2} ＋LLM＋Embedding} & IC $+0.0607$ & ICIR $+0.412$ (\textbf{Q5 $+1.69\%$}) & \textbf{NW $t=2.30$ ($p=0.030^{**}$)}；Std 降 $p=0.0002$ & IC $+0.1232$ & \textbf{實戰主力選股} \\
+20d 報酬 & \texttt{M3} 全多模態＋交互項 & \textbf{IC $+0.0618$} & \textbf{ICIR $+0.427$} (Q5 $+1.65\%$) & \textbf{NW $t=2.39$ ($p=0.024^{**}$)}；Std 降 $p=0.0002$ & IC $+0.1002$ & 全橫斷面排序最佳 \\
+5d 報酬 & \texttt{S1} 5d 量價＋LLM 情緒 & IC $+0.0271$ & ICIR $+0.251$ (Ridge TS-CV) & 2025 線性集成 $+0.109$ vs.\ \texttt{S0} $+0.068$ & IC $+0.1090$ & 短線輔助訊號 \\
+\midrule
+20d 波動 & \texttt{V0} 純量價＋短週期 & AUC $0.8414$ & QLIKE $0.3944$ / IC $+0.648$ & 較原版大幅升級 & AUC $0.8021$ & 20d 波動基準 \\
+20d 波動 & \textbf{\texttt{V3} 全多模態＋短週期} & \textbf{AUC $0.8428$} & \textbf{QLIKE $0.3941$} / \textbf{IC $+0.650$} & vs.\ 原 \texttt{M3} \textbf{DeLong $p<0.00001^{***}$}；vs.\ \texttt{V0} n.s. & \textbf{QLIKE $0.2240$} & \textbf{中週期風控縮倉} \\
+5d 波動 & \textbf{\texttt{S3} 全多模態集成} & AUC $0.8158$ & \textbf{QLIKE $0.4627$} (極端 83.3\%) & vs.\ \texttt{S0} \textbf{DM QLIKE $t=-2.14$ ($p=0.032^{**}$)} & \texttt{S1b}: \textbf{0.3494 / 0.742} & \textbf{首週震盪預警} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{outputs/figures/fig_rep3_5d_vs_20d_vol_compare.png}
+    \caption{雙尺度波動率最終預測效果：(a) 5 日與 20 日十分位校準曲線高度貼合真實波動；(b) 高波動預警 ROC 曲線（20 日 \texttt{V3} 達 0.8428）；(c) 補齊短週期特徵後，極端劇震（$\ge 60\%$）事前捕捉率同步躍升（5 日達 83.3\%）。}
+    \label{fig:vol_compare}
+\end{figure}
+
+% ==================== 第四章 ====================
+\section{多引擎交易策略設計演進與樣本外回測績效}
+
+\subsection{嚴格因果日頻回測紀律與策略兩階段演進}
+我們於 \textbf{2019-01-15 至 2025-06-16（$T=1{,}614$ 交易日）}執行日頻重疊部位模擬：每筆於 $\text{Close}(t=0)$ 建倉、持有 20 日平倉，單檔權重上限 10\%；所有進場與紅燈門檻每日僅以過去 240 場已結束事件動態計算；扣費精確計入個股單邊 10 bps、SPY 對沖 2 bps 及目標波動縮放每日實時再平衡手續費。
+
+\begin{warningbox}{關鍵策略演進：第一版失敗之經濟學診斷與第二版全面逆轉}
+第一版策略原採「風險調整排序（$\hat{r}/\hat{\sigma}$）＋ 高波動硬踢除（權重歸零）＋ 固定放空 1.0x SPY」，實測卻使中性 Sharpe 由 0.908 暴跌至 \textbf{0.038}（2023 年大賠 $-15.18\%$）。逐筆稽核定位兩大結構缺陷：
+\begin{itemize}[itemsep=2pt, topsep=2pt]
+    \item \textbf{誤殺高波動盈餘贏家}：遭踢除的 174 筆高波動候選股，平均 20 日超額報酬高達 \textbf{$+0.81\%$（放行組 2.4 倍）}，一刀切等同剔除財報大驚喜之成長領漲股。
+    \item \textbf{結構性負 Beta 遭軋空}：剔除高 Beta 成長股後多頭均 Beta 降至 0.85 以下，卻固定放空 1.0x SPY，背負 $-0.086\sim-0.126$ 淨放空大盤曝險（圖~\ref{fig:vix_cost_beta}(c)），於 2023 AI 牛市慘遭軋空。
+\end{itemize}
+據此，第二版導入三項修正（後續於第 6 章納入 $N=22$ 之 DSR 校正多重檢定）：\textbf{(1) 事前 Beta-Neutral 動態對沖}（實際 Beta 收斂至 $+0.011\sim+0.030$）；\textbf{(2) 恢復純報酬排序}；\textbf{(3) 以 5d/20d 溫和縮倉（0.50x / 0.70x / 0.35x）取代硬踢除}，僅保留極端語義背離紅燈攔截。
+\end{warningbox}
+
+\begin{mathbox}{核心數學定義（三）：選股進場條件、嚴格因果部位建立與扣費淨報酬核算}
+\small
+\textbf{1. 因果經驗分位與選股／語義紅燈閘門}：令 $\mathcal{H}_t$ 為交易日 $t$ 之前最近 $L=240$ 場已結束事件集合（絕不含當日與未來），定義因果經驗分位 $F_{\mathcal{H}_t}(u) = \frac{1}{|\mathcal{H}_t|}\sum_{j\in\mathcal{H}_t}\mathbb{I}(u_j \le u)$。事件 $i$ 須滿足 Top 20\% 門檻 $F_{\mathcal{H}_t}(\hat{r}_{i,20d}) \ge 0.80$ 方進入候選池，並以 LLM 雙極端背離旗標 $\mathcal{V}_i^{\text{sem}} = \mathbb{I}\!\left(F_{\mathcal{H}_t}(\text{Opt}_i)\le 0.15 \;\wedge\; F_{\mathcal{H}_t}(\text{Amb}_i)\ge 0.85\right)$ 執行紅燈攔截。\\[3pt]
+\textbf{2. 單筆溫和縮倉乘數 $m_i$ 與重疊部位基礎權重 $w_{i,t}^{\text{base}}$}（令 $\mathcal{A}_t$ 為交易日 $t$ 處於 20 日持有期內之所有活躍部位）：
+\begin{align}
+m_i &= \left(1 - \mathcal{V}_i^{\text{sem}}\right)\cdot (0.50)^{\mathbb{I}\left(F_{\mathcal{H}_t}(\hat{\sigma}_{i,5d})\ge 0.85\right)} \cdot (0.70)^{\mathbb{I}\left(F_{\mathcal{H}_t}(\hat{\sigma}_{i,20d})\ge 0.85\right)} \\
+w_{i,t}^{\text{base}} &= \min\!\left(0.10,\; \frac{m_i}{\max\!\left(\sum_{j\in\mathcal{A}_t} m_j,\; 10\right)}\right)
+\end{align}
+其中單檔上限 $10\%$ 與分母下限 $10$ 確保空窗期不集中押注；市場中性純選股旗艦 \texttt{BN\_L1\_M2} 則取 $m_i=1$ 全數保留。\\[3pt]
+\textbf{3. 組合層因果目標波動縮放 $s_t$ 與最終有效權重 $w_{i,t}$}（僅以 $t-20\dots t-1$ 之歷史未縮放組合日報酬 $R^{\text{unsc}}_\tau$ 計算，上限 1.0 不加槓桿）：
+\begin{equation}
+\hat{\sigma}_{p, t-1} = \sqrt{252}\cdot\operatorname{Std}\!\left(R_{t-20:t-1}^{\text{unsc}}\right), \qquad
+s_t = \operatorname{clip}\!\left(\frac{\sigma_{\text{target}}}{\hat{\sigma}_{p, t-1}},\; 0.35,\; 1.00\right), \qquad
+w_{i,t} = s_t \cdot w_{i,t}^{\text{base}}
+\end{equation}
+（主動多頭 $\sigma_{\text{target}}=12\%$；中性防禦版 $\sigma_{\text{target}}=6\%$；未啟用目標波動縮放時 $s_t \equiv 1$。）\\[3pt]
+\textbf{4. 事前 Beta-Neutral 動態對沖、實時調倉扣費與真實 T-Bill 超額報酬}：令個股事前 60 日 Beta 對沖比 $h_i = \operatorname{clip}(\beta_{i, 60d}^{\text{pre}},\, 0.50,\, 1.50)$（純多頭模式 $h_i = 0$），單日部位報酬為 $r_{i,t}^{\text{slot}} = r_{i,t}^{\text{stk}} - h_i r_{\text{SPX}, t}$，單位單邊成本 $c_i = 10\text{ bps} + h_i\cdot 2\text{ bps}$，則日頻扣費淨報酬為：
+\begin{equation}
+R_{p,t}^{\text{net}} = \sum_{i\in\mathcal{A}_t} w_{i,t}\,r_{i,t}^{\text{slot}} - \sum_{i\in\mathcal{A}_t} c_i\Big(w_{i,t}(\mathbb{I}_{i,t}^{\text{in}} + \mathbb{I}_{i,t}^{\text{out}}) + w_{i,t}^{\text{base}}\,|s_t - s_{t-1}|\,(1 - \mathbb{I}_{i,t}^{\text{in}})\Big)
+\end{equation}
+納入真實 3 個月美債日利率 $r_{f,t}$ 與淨美元曝險 $E_t = \sum_{i\in\mathcal{A}_t} w_{i,t}(1 - h_i)$ 後，閒置現金 $(1-E_t)$ 計息之超額報酬滿足恆等式：
+\begin{equation}
+R_{p,t}^{\text{excess}} = \Big(R_{p,t}^{\text{net}} + (1 - E_t)r_{f,t}\Big) - r_{f,t} = R_{p,t}^{\text{net}} - E_t\, r_{f,t}
+\end{equation}
+\end{mathbox}
+
+\subsection{多引擎交易決策架構與雙場景實戰旗艦拆解}
+針對資產管理界「不可放空之主動多頭」與「純 Alpha 市場中性」兩大實務場景，兩套旗艦共用第 3 章確立之主力選股引擎 \texttt{M2}——即融合量價與 EPS（37 維）、LLM 語氣（15 維）及 Embedding 偏移與語義主軸（16 維）之 \textbf{68 維強正則 L2-Ridge 20 日報酬模型}（排除高共線交互項，最看多組 Q5 報酬最高達 $+1.69\%$）——再依實務需求分化為雙冠軍路線（圖~\ref{fig:strategy_funnel}）；圖~\ref{fig:frontier} 與表~\ref{tab:champions_compare} 則呈現全 22 組策略效率前緣與各元件邊際貢獻。
+
+% ==================== 新增圖 C：多引擎交易決策與雙冠軍分流漏斗圖 ====================
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    every node/.style={font=\footnotesize},
+    topbox/.style={rectangle, rounded corners=4pt, draw=NavyPrimary, thick, fill=LightBg, align=flush center, inner sep=5.5pt, minimum height=1.74cm},
+    pill/.style={rectangle, rounded corners=12pt, draw=AccentTeal, line width=1pt, fill=TealBg, align=flush center, inner sep=5.5pt, minimum height=1.74cm},
+    step_g/.style={rectangle, rounded corners=3.5pt, draw=AccentGreen, thick, fill=white, align=left, text width=7.2cm, inner sep=5.5pt},
+    step_b/.style={rectangle, rounded corners=3.5pt, draw=SlateBlue, thick, fill=white, align=left, text width=7.2cm, inner sep=5.5pt},
+    res_g/.style={rectangle, rounded corners=4pt, draw=AccentGreen, line width=1.1pt, fill=GreenBg, align=flush center, text width=7.2cm, inner sep=5.5pt},
+    res_b/.style={rectangle, rounded corners=4pt, draw=SlateBlue, line width=1.1pt, fill=LightBg, align=flush center, text width=7.2cm, inner sep=5.5pt},
+    arr/.style={-{Stealth[length=2.3mm]}, thick, color=SlateBlue},
+    arr_g/.style={-{Stealth[length=2.3mm]}, thick, color=AccentGreen}
+]
+
+% Top Row: Shared Selection Pipeline (flush left -0.49 to flush right 15.29)
+\node[topbox, anchor=west, text width=2.55cm] (oos) at (-0.49, 0) {
+    \textbf{\color{NavyPrimary}全體 OOS 事件}\\[3pt]
+    \scriptsize 2019--2025\\
+    \scriptsize 共 \textbf{3,054 場}
+};
+
+\node[topbox, anchor=center, text width=8.10cm] (eng1) at (7.18, 0) {
+    \textbf{\color{NavyPrimary}引擎 1：\texttt{M2} 多模態選股引擎（L2-Ridge 20 日報酬模型）}\\[3pt]
+    \scriptsize 輸入 \textbf{68 維}：量價/EPS（37 維）＋ LLM 語氣（15 維）＋ Embedding 偏移與主軸（16 維）\\
+    \scriptsize 排除高共線交互項（Q5 報酬最高 $+1.69\%$）；輸出 $\hat{r}_{i,20d}$，依過去 240 場因果分位取 \textbf{Top 20\%}
+};
+
+\node[pill, anchor=east, text width=2.99cm] (pool) at (15.29, 0) {
+    \textbf{\color{AccentTeal}共用多頭候選池}\\[3pt]
+    \scriptsize \textbf{679 筆} 買進訊號\\
+    \scriptsize $F_{\mathcal{H}_t}(\hat{r}_{20d}) \ge 0.80$
+};
+
+\draw[arr] (oos.east) -- (eng1.west);
+\draw[arr] (eng1.east) -- (pool.west);
+
+% Branch Headers
+\node[rectangle, rounded corners=3pt, fill=AccentGreen, text=white, font=\footnotesize\bfseries, text width=7.2cm, align=center, inner sep=4pt] (hdr_lo) at (3.25, -2.05) {
+    路線 A：主動權益總冠軍（\texttt{LO\_R4\_M2\_FullRevised}）
+};
+\node[rectangle, rounded corners=3pt, fill=SlateBlue, text=white, font=\footnotesize\bfseries, text width=7.2cm, align=center, inner sep=4pt] (hdr_bn) at (11.55, -2.05) {
+    路線 B：市場中性純 Alpha 冠軍（\texttt{BN\_L1\_M2\_Embed}）
+};
+
+% Left Track (Long-Only Champion)
+\node[step_g, below=0.35cm of hdr_lo] (lo1) {
+    \textbf{\color{AccentGreen}1. 引擎 2：LLM 語義雙極端紅燈攔截}\\[-1pt]
+    \scriptsize 樂觀 $\le$ P15 且模糊 $\ge$ P85 剔除 \textbf{87 筆}（成功避開 UNH $-48.5\%$）$\to$ 剩 \textbf{592 筆}
+};
+\node[step_g, below=0.32cm of lo1] (lo2) {
+    \textbf{\color{AccentGreen}2. 引擎 3：5d / 20d 波動溫和縮倉（不硬踢除）}\\[-1pt]
+    \scriptsize 正常 1.0x (67.9\%)・20d 紅燈 0.7x (3.5\%)・5d 紅燈 0.5x (5.2\%)・雙觸發 0.35x (23.3\%)
+};
+\node[step_g, below=0.32cm of lo2] (lo3) {
+    \textbf{\color{AccentGreen}3. 組合層：12\% 因果目標波動縮放}\\[-1pt]
+    \scriptsize 上限 1.0 不加槓桿（平均縮放 0.940、均曝險 40.93\%、現金 0\% 保守計息）
+};
+\node[res_g, below=0.35cm of lo3] (lo_res) {
+    \textbf{\color{AccentGreen}Excess SR 1.098}（$R_f=0$: \textbf{1.212}）｜\textbf{CAPM $\alpha=+6.66\%$ ($p=0.023$)}\\[2pt]
+    \scriptsize 年化淨報 $+11.59\%$・波動 9.41\%・\textbf{MDD $-15.51\%$}・2022 熊市 $+15.41\%$・2025 $+7.95\%$
+};
+
+% Right Track (Beta-Neutral Champion)
+\node[step_b, below=0.35cm of hdr_bn] (bn1) {
+    \textbf{\color{SlateBlue}1. 多頭腿：679 筆候選全數 1.0x 等權做多}\\[-1pt]
+    \scriptsize 保留全部高波動成長贏家（平均多頭曝險 53.2\%，平均事前 Beta 僅 0.850）
+};
+\node[step_b, below=0.32cm of bn1] (bn2) {
+    \textbf{\color{SlateBlue}2. 對沖腿：事前 Beta-Neutral 動態放空 SPY}\\[-1pt]
+    \scriptsize 每筆同步放空 $\text{clip}(\text{pre\_beta\_60d}, 0.5, 1.5)\times\text{SPY}$，徹底消除負 Beta 軋空
+};
+\node[step_b, below=0.32cm of bn2] (bn3) {
+    \textbf{\color{SlateBlue}3. 嚴格實盤交易摩擦與資金口徑}\\[-1pt]
+    \scriptsize 個股 10 bps ＋ SPY 2 bps（雙腿均 11.7 bps），毛曝險約 98\%，排除美股長牛紅利
+};
+\node[res_b, below=0.35cm of bn3] (bn_res) {
+    \textbf{\color{NavyPrimary}Excess SR 0.953}（$R_f=0$: \textbf{0.983}）｜\textbf{CAPM 純 $\alpha=+6.52\%$ ($p=0.040$)}\\[2pt]
+    \scriptsize 實際 \textbf{$\beta=+0.018$ ($p=0.378$ 歸零)}・累積純超額 $+53.81\%$・波動 7.09\%・MDD $-14.55\%$
+};
+
+% Split Arrows from Pool
+\draw[arr_g] (pool.south) -- ++(0,-0.32) -| (hdr_lo.north);
+\draw[arr] (pool.south) -- ++(0,-0.32) -| (hdr_bn.north);
+
+% Vertical Arrows in Tracks
+\draw[arr_g] (lo1.south) -- (lo2.north);
+\draw[arr_g] (lo2.south) -- (lo3.north);
+\draw[arr_g] (lo3.south) -- (lo_res.north);
+
+\draw[arr] (bn1.south) -- (bn2.north);
+\draw[arr] (bn2.south) -- (bn3.north);
+\draw[arr] (bn3.south) -- (bn_res.north);
+
+\end{tikzpicture}%
+}
+\caption{多引擎交易決策漏斗與雙場景旗艦策略分流架構圖（共用 \texttt{M2} 選股引擎，依實務需求分化為純多頭三引擎旗艦與零 Beta 市場中性旗艦）}
+\label{fig:strategy_funnel}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{outputs/figures/fig_s6rep_1_all_strategies_frontier.png}
+    \caption{(a) 全 22 組策略扣費後風險—報酬效率前緣（含等 Sharpe 射線與 S\&P 500 基準）；(b) 各單一模型與風控設計元件對扣費後 Sharpe Ratio 之獨立邊際貢獻拆解。}
+    \label{fig:frontier}
+\end{figure}
+
+\begin{itemize}
+    \item \textbf{主動權益總冠軍（\texttt{LO\_R4\_M2\_FullRevised}，圖~\ref{fig:lo_spy}、表~\ref{tab:lo_yearly}）}：全場最高扣費後 Sharpe（$R_f=0$ 下 \textbf{1.212}、真實 3M 美債口徑 \textbf{1.098}），年化波動壓至大盤一半以下（9.41\%），勝率 58.1\%、盈虧比 1.56、Calmar 0.75；7 年中 6 年正報酬，2022 升息熊市（大盤 $-19.44\%$）逆勢大漲 \textbf{$+15.41\%$}，2025 Post-Cutoff（大盤回撤 $-18.90\%$）續賺 \textbf{$+7.95\%$（MDD 僅 $-1.72\%$）}。
+    \item \textbf{市場中性純 Alpha 冠軍（\texttt{BN\_L1\_M2\_Embed}）}：排除美股長牛與存活者紅利後，對大盤實際 $\beta=+0.018$ 嚴格歸零，創造扣費後 Sharpe \textbf{0.983}（真實 T-Bill \textbf{0.953}、扣費前 1.232）與累積 $+53.81\%$ 純超額報酬，全面優於同等中性純量價基準 \texttt{BN\_L0\_M0}（SR 0.864、MDD $-18.51\%$）；若追求極致防禦，三引擎中性版 \texttt{BN\_R4\_M2} 更將 MDD 壓至全場最低 \textbf{$-12.27\%$}。
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{兩大實戰旗艦策略、公平對照組與 S\&P 500 核心回測績效總表（OOS 2019--2025，$R_f=0\%$ / 真實 3M T-Bill）}
+\label{tab:champions_compare}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccccccccc@{}}
+\toprule
+\textbf{策略定位} & \textbf{策略名稱} & \textbf{筆數} & \textbf{勝率} & \textbf{實際 Beta} & \textbf{Net SR ($R_f=0$)} & \textbf{Excess SR (T-Bill)} & \textbf{年化淨報} & \textbf{年化波動} & \textbf{MDD} & \textbf{Calmar} \\
+\midrule
+\textbf{主動多頭冠軍} & \textbf{\texttt{LO\_R4\_M2\_FullRevised}} & \textbf{592} & \textbf{58.1\%} & \textbf{0.286} & \textbf{1.212} & \textbf{1.098} & \textbf{$+11.59\%$} & \textbf{9.41\%} & \textbf{$-15.51\%$} & \textbf{0.75} \\
+公平多頭純量價 & \texttt{LO\_R4\_M0\_QuantVolOnly} & 716 & 58.4\% & 0.275 & 1.044 & 0.926 & $+9.84\%$ & 9.29\% & $-15.96\%$ & 0.62 \\
+純選股多頭 & \texttt{LO\_L1\_M2\_Embed} & 679 & 58.3\% & 0.615 & 0.984 & 0.901 & \textbf{$+15.74\%$} & 16.20\% & $-34.18\%$ & 0.46 \\
+風險對齊大盤 & \texttt{SPY\_VolTarget\_12pct} & --- & --- & 0.594 & 0.922 & 0.754 & $+10.50\%$ & 11.17\% & $-17.07\%$ & 0.62 \\
+原版大盤基準 & \texttt{S\&P 500 Buy \& Hold} & --- & --- & 1.000 & 0.749 & 0.626 & $+14.16\%$ & 20.50\% & $-33.92\%$ & 0.42 \\
+\midrule
+\textbf{市場中性冠軍} & \textbf{\texttt{BN\_L1\_M2\_Embed}} & \textbf{679} & \textbf{51.4\%} & \textbf{$+0.018$} & \textbf{0.983} & \textbf{0.953} & \textbf{$+6.95\%$} & \textbf{7.09\%} & $-14.55\%$ & \textbf{0.48} \\
+中性純量價基準 & \texttt{BN\_L0\_M0\_Quant} & 716 & 50.4\% & $+0.011$ & 0.864 & 0.833 & $+6.69\%$ & 7.85\% & $-18.51\%$ & 0.36 \\
+中性極致防禦 & \texttt{BN\_R4\_M2\_FullRevised} & 592 & 51.5\% & $+0.011$ & 0.622 & 0.581 & $+3.19\%$ & \textbf{5.28\%} & \textbf{$-12.27\%$} & 0.26 \\
+疊加大盤組合 & \texttt{Overlay (SPX + BN\_L1)} & 679 & --- & 1.018 & \textbf{1.013} & \textbf{0.889} & \textbf{$+21.48\%$} & 21.88\% & $-34.39\%$ & 0.62 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{outputs/figures/fig_stage6_long_only_vs_spy.png}
+    \caption{主動權益總冠軍 \texttt{LO\_R4\_M2\_FullRevised} vs.\ S\&P 500：(a) 扣費後累積淨值曲線（純選股 \texttt{LO\_L1\_M2} 累積 $+155\%$ 領先大盤，全三引擎 \texttt{LO\_R4\_M2} 締造全場最高 Sharpe）；(b) 歷次股災水下回撤保護（MDD 砍半至 $-15.51\%$）。}
+    \label{fig:lo_spy}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{主動權益總冠軍 \texttt{LO\_R4\_M2\_FullRevised} vs.\ S\&P 500 2019--2025 分年度實績對照（扣費後）}
+\label{tab:lo_yearly}
+\footnotesize
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{日曆年與市場環境} & \textbf{\texttt{LO\_R4} 淨報酬} & \textbf{\texttt{LO\_R4} Sharpe} & \textbf{\texttt{LO\_R4} MDD} & \textbf{S\&P 500 報酬} & \textbf{S\&P 500 Sharpe} & \textbf{S\&P 500 MDD} \\
+\midrule
+2019（溫和上漲） & $+13.31\%$ & $+1.85$ & \textbf{$-3.47\%$} & $+25.10\%$ & $+2.02$ & $-6.84\%$ \\
+2020（疫情崩盤反彈） & $+9.13\%$ & \textbf{$+0.73$} & \textbf{$-15.51\%$} & $+16.26\%$ & $+0.61$ & $-33.92\%$ \\
+2021（疫後景氣繁榮） & $+20.14\%$ & \textbf{$+2.33$} & \textbf{$-3.11\%$} & $+26.89\%$ & $+1.88$ & $-5.21\%$ \\
+\textbf{2022（升息大熊市）} & \textbf{$+15.41\%$} & \textbf{$+1.29$} & \textbf{$-5.54\%$} & \textbf{$-19.44\%$} & $-0.78$ & $-25.42\%$ \\
+2023（七巨頭集中年） & $-0.86\%$ & $-0.05$ & \textbf{$-8.73\%$} & $+24.23\%$ & $+1.74$ & $-10.28\%$ \\
+2024（AI 多頭延續） & $+10.00\%$ & $+1.52$ & \textbf{$-3.97\%$} & $+23.31\%$ & $+1.72$ & $-8.48\%$ \\
+\textbf{2025（1--5 月 Post-Cutoff）} & \textbf{$+7.95\%$} & \textbf{$+2.25$} & \textbf{$-1.72\%$} & $+2.57\%$ & $+0.35$ & $-18.90\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{VIX 狀態機制、滑價壓力測試與真實避雷實證}
+圖~\ref{fig:vix_cost_beta} 呈現三項關鍵實戰診斷：
+\begin{itemize}
+    \item \textbf{VIX 狀態揭示高波動雙面刃（圖~\ref{fig:vix_cost_beta}(a)）}：平靜市場（$\text{VIX}<18$）下高波動組單筆中性淨報酬達 \textbf{$+0.89\%$（均值 2 倍）}，屬成長動能；進入恐慌市場（$\text{VIX}\ge 25$）則驟降至 \textbf{$+0.07\%$}，轉為尾部崩跌風險。
+    \item \textbf{2 倍滑價壓力與中性化稽核（圖~\ref{fig:vix_cost_beta}(b)--(c)）}：將滑價加倍至單邊 20+2 bps 或對稱 10+10 bps，修正版仍穩守 \textbf{0.619--0.694 正 Sharpe}；全部修正版實際 Beta 精準收斂至 $+0.011\sim+0.030$ 綠色中性帶。
+    \item \textbf{真實暴雷事前攔截}：雙紅燈於樣本外精準預警 \textbf{2025 Post-Cutoff 聯合健康集團（UNH，事後暴跌 $-48.51\%$、波動 $78.3\%$）}，以及 2020 疫情初期萬豪（MAR，$-22.44\%$）與 Booking（BKNG，$-12.01\%$）。
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{outputs/figures/fig_s6rep_4_vix_cost_and_beta.png}
+    \caption{策略機制與實戰穩健性深度診斷：(a) VIX 狀態揭示平靜期高波動＝成長 Alpha、恐慌期高波動＝尾部風險；(b) 四組交易成本與 2 倍滑價壓力測試；(c) 市場中性化稽核（修正版實際 Beta 精準歸零至 $+0.011\sim+0.030$）。}
+    \label{fig:vix_cost_beta}
+\end{figure}
+
+% ==================== 第五章 ====================
+\section{風險預警模型 Recall 深度稽核與門檻穩健性驗證}
+
+\subsection{高低風險辨識力：全體母體 vs.\ 679 筆實際交易候選池}
+為驗證波動預警（20d \texttt{V3} 與 5d \texttt{S3}）的真實攔截力，我們依嚴格因果滾動 240 場分位（\texttt{P80} 與 \texttt{P85}），對\textbf{全體 OOS 母體（$n=3{,}022$）}與\textbf{實際交易候選池（$n=679$）}執行混淆矩陣與劇震分級稽核（圖~\ref{fig:risk_cm_a}、表~\ref{tab:risk_recall}）：
+\begin{itemize}
+    \item \textbf{越致命抓越準，嚴重漏報全期僅 1.5\%}：全體母體 \texttt{P80} 下準確率 \textbf{80.5\%}、Specificity \textbf{86.5\%}、Recall \textbf{56.7\%（2.83 倍隨機增益；P85 達 3.45 倍）}；針對嚴重劇震（$\text{RV}\ge 50\%$）與崩盤（$\ge 60\%$），因果捕獲率躍升至 \textbf{75.4\%--83.5\%}，致命漏報（高波動被判為 $< \text{P40}$）全期僅 \textbf{1.5\%（46 筆）}。
+    \item \textbf{漏報結構與操作點取捨}：漏報過半（51.1\%）緊鄰門檻灰色帶，68.7\% 集中於 2020 封城與 2022 升息等會後外生衝擊；不重訓模型（AUC 0.842）放寬至 \texttt{P65} 即可使 Recall 達 \textbf{74.7\%}，實戰採 \texttt{P85} 係避免誤報倍增而誤傷成長贏家。
+    \item \textbf{679 筆實際候選池內表現更優}：於策略真正考慮買進的 679 筆中，\texttt{20d\_V3} 之 \texttt{P80} Recall 躍升至 \textbf{64.0\%（P85 達 61.1\%）}，對極端劇震（$\ge 50\%$）捕獲率高達 \textbf{79.2\%（@\texttt{P80}）／70.8\%（@\texttt{P85}）}。
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{outputs/figures/fig_stage6_risk_cm_styleA_severity.png}
+    \caption{風險預警模型嚴格因果混淆矩陣與劇震分級捕獲率（OOS $n=3{,}022$）：(a) 因果 \texttt{P80}；(b) 因果 \texttt{P85}；(c) 隨實際波動嚴重度攀升，崩盤級（$\ge 50\%$）捕獲率躍升至 75\%--84\%，致命漏報全期僅 1.5\%。}
+    \label{fig:risk_cm_a}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{波動預警引擎於全體母體（$n=3{,}022$）與實際交易候選池（$n=679$）之因果 Recall 稽核對照}
+\label{tab:risk_recall}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{評估對象與引擎} & \textbf{因果門檻} & \textbf{準確率 / Specificity} & \textbf{Recall（隨機增益）} & \textbf{ROC-AUC} & \textbf{$\ge 50\%$ 劇震捕獲率} \\
+\midrule
+全體母體 \texttt{20d\_V3} ($n=3{,}022$) & \texttt{P80} / \texttt{P85} & 80.5\% / 86.5\% ｜ 83.4\% / 88.9\% & \textbf{56.7\% (2.83x)} / \textbf{51.8\% (3.45x)} & \textbf{0.842 / 0.844} & \textbf{75.4\%} / 67.3\% \\
+全體母體 \texttt{5d\_S3} ($n=3{,}022$) & \texttt{P80} / \texttt{P85} & 78.1\% / 85.0\% ｜ 82.0\% / 88.0\% & 50.7\% (2.54x) / 47.8\% (3.19x) & 0.815 / 0.818 & 70.1\% / 64.9\% \\
+\midrule
+\textbf{候選池 \texttt{20d\_V3} ($n=679$)} & \texttt{P80} / \texttt{P85} & Spec 74.9\% / 80.2\% & \textbf{64.0\%} / \textbf{61.1\%} & \textbf{0.793 / 0.800} & \textbf{79.2\%} / \textbf{70.8\%} ($n=72$) \\
+\textbf{候選池 \texttt{5d\_S3} ($n=679$)} & \texttt{P80} / \texttt{P85} & Spec 69.8\% / 75.4\% & \textbf{58.9\%} / \textbf{54.8\%} & 0.763 / 0.769 & \textbf{71.6\%} / 67.6\% ($n=74$) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{門檻穩健性檢查（\texttt{P80 / P85 / P90}）：平滑高原而非參數孤島}
+針對相鄰門檻 \texttt{P80}、\texttt{P85} 與 \texttt{P90} 同步執行連動與純波動掃描（圖~\ref{fig:thresh_rob}）。結果顯示總冠軍 \texttt{LO\_R4\_M2} 扣費後 Sharpe 始終穩居 \textbf{1.097--1.212 平滑高原}（全面勝過大盤 0.749），最大回撤鎖定於 \textbf{$-14.71\%$ 至 $-15.73\%$}，且 2025 Post-Cutoff 全門檻皆維持 \textbf{$+4.52\%$ 至 $+7.95\%$} 正報酬，完全排除單點調參巧合。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{outputs/figures/fig_stage6_threshold_robustness_p80_p85_p90.png}
+    \caption{\texttt{P80 / P85（預設）/ P90} 門檻穩健性稽核：(a) 四組策略連動門檻之 Sharpe 穩定帶；(b) 總冠軍連動 vs.\ 純波動掃描之 Sharpe 與 $|$MDD$|$；(c) 2025 Post-Cutoff 獨立期全門檻正收益表現。}
+    \label{fig:thresh_rob}
+\end{figure}
+
+% ==================== 第六章 ====================
+\section{事前註冊統計顯著性檢定、公平基準對照與可解釋性}
+
+為回應嚴格計量審查，我們執行\textbf{事前註冊（Pre-Registered）統計顯著性驗證}（事前鎖定 \texttt{seed=42}、Newey-West HAC \texttt{lags=20}、Block Bootstrap \texttt{B=5,000}、DSR 試驗數 \texttt{N=22}，全案 60/60 項自動化檢核通過），並新增四組關鍵公平基準（圖~\ref{fig:stat_sig}、表~\ref{tab:stat_main}、表~\ref{tab:open_entry}）：
+\begin{itemize}
+    \item \textbf{真實無風險利率口徑}：納入 3 個月美國國庫券利率（\texttt{\^{}IRX}，期間年化均值 \textbf{2.523\%}）並與 $R_f=0\%$ 並列揭露。
+    \item \textbf{公平純量價與風險對齊大盤}：增設同套 12\% 目標波動縮放之純量價 \texttt{LO\_R4\_M0\_QuantVolOnly} 與風險對齊大盤 \texttt{SPY\_VolTarget\_12pct}。
+    \item \textbf{無執行時間差檢驗}：徹底剔除事件日收盤反應特徵並改以 \texttt{Open(t=0)} 進場回測，排除「16:00 收盤價同時計算特徵與成交」之實務質疑。
+\end{itemize}
+
+\begin{mathbox}{核心數學定義（四）：計量假設檢定（$t$ 值、$p$ 值、CAPM $\alpha$、Ledoit-Wolf、DSR 與檢定力）}
+\small
+\textbf{1. Newey-West (1987) HAC 均值檢定（$t$ 值與雙尾 $p$ 值）}：為修正 20 日重疊持有衍生之序列自相關，對中心化序列 $e_t = x_t - \bar{x}$ 以 Bartlett 核與滯後期 $L=20$（季頻 RankIC 取 $L=2$）估計長期變異數：
+\begin{equation}
+\hat{\Omega}_{\text{NW}} = \frac{1}{T}\sum_{t=1}^{T} e_t^2 + \frac{2}{T}\sum_{\ell=1}^{L}\!\left(1 - \frac{\ell}{L+1}\right)\sum_{t=\ell+1}^{T} e_t e_{t-\ell}, \quad
+t_{\text{NW}} = \frac{\bar{x}}{\sqrt{\hat{\Omega}_{\text{NW}}/T}}, \quad
+p_{\text{two}} = 2\,\mathbb{P}\!\left(t_{T-1} \ge |t_{\text{NW}}|\right)
+\end{equation}
+\textbf{2. CAPM Jensen's Alpha 與市場中性 Beta 迴歸}（以 Newey-West HAC 協方差估計 $\operatorname{SE}_{\text{NW}}(\hat{\alpha}), \operatorname{SE}_{\text{NW}}(\hat{\beta})$）：
+\begin{equation}
+R_{p,t}^{\text{excess}} = \alpha + \beta\, R_{m,t}^{\text{excess}} + \varepsilon_t, \qquad
+\hat{\alpha}_{\text{ann}} = 252\,\hat{\alpha}, \qquad
+t_\alpha = \frac{\hat{\alpha}}{\operatorname{SE}_{\text{NW}}(\hat{\alpha})}, \qquad
+t_\beta = \frac{\hat{\beta}}{\operatorname{SE}_{\text{NW}}(\hat{\beta})}
+\end{equation}
+\textbf{3. 年化 Excess Sharpe 與 Ledoit-Wolf (2008) 學生化區塊重抽樣差值檢定}（區塊 $b=20$、$B=5{,}000$ 次）：
+\begin{equation}
+\widehat{\text{SR}} = \frac{\bar{R}^{\text{excess}}}{\operatorname{Std}(R^{\text{excess}})}\sqrt{252}, \qquad
+\Delta\widehat{\text{SR}} = \widehat{\text{SR}}_1 - \widehat{\text{SR}}_2, \qquad
+p_{\text{LW}} = \frac{1 + \sum_{k=1}^{B}\mathbb{I}\!\left(\frac{|\Delta\widehat{\text{SR}}^*_k - \Delta\widehat{\text{SR}}|}{\widehat{\text{SE}}^*_k} \ge \frac{|\Delta\widehat{\text{SR}}|}{\widehat{\text{SE}}_{\text{HAC}}}\right)}{B + 1}
+\end{equation}
+\textbf{4. Deflated Sharpe Ratio（DSR，Bailey \& L\'{o}pez de Prado 2014）}：校正 $N=22$ 組策略多重檢定、偏態 $\gamma_3$ 與峰態 $\gamma_4$（$\gamma\approx 0.5772$ 為歐拉常數，$\Phi$ 為標準常態 CDF）：
+\begin{equation}
+\text{DSR} = \Phi\!\left(\frac{(\widehat{\text{SR}}_d - \text{SR}^*_d)\sqrt{T-1}}{\sqrt{1 - \gamma_3\widehat{\text{SR}}_d + \frac{\gamma_4 - 1}{4}\widehat{\text{SR}}_d^2}}\right), \qquad
+\text{SR}^*_d = \sqrt{V[\text{SR}_d]}\left[(1-\gamma)\Phi^{-1}\!\left(1-\tfrac{1}{N}\right) + \gamma\,\Phi^{-1}\!\left(1-\tfrac{1}{Ne}\right)\right]
+\end{equation}
+\textbf{5. Diebold-Mariano (1995) 波動 QLIKE 差值檢定與 80\% 檢定力最小可偵測差值（MDE）}：
+\begin{equation}
+t_{\text{DM}} = \frac{\bar{d}}{\operatorname{SE}_{\text{HAC}}(\bar{d})},\;\; d_i = \mathcal{L}_{\text{QLIKE}}^{\text{new}}(i) - \mathcal{L}_{\text{QLIKE}}^{\text{base}}(i); \qquad
+\text{MDE}_{80\%} = \left(z_{0.975} + z_{0.80}\right)\sqrt{\frac{2(1-\rho)}{T_{\text{yr}}}}
+\end{equation}
+\end{mathbox}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{outputs/figures/fig_stage6_stat_significance.png}
+    \caption{事前註冊統計顯著性與可解釋性總覽（OOS 2019--2025，$T=1{,}614$ 日）：(a) 雙冠軍與公平基準之雙口徑 Sharpe 95\% Block-Bootstrap CI；(b) 真實 T-Bill 口徑核心假設檢定 $t$ 值與雙尾 $p$ 值；(c) L2-Ridge \texttt{M2} 選股主模型跨 7 折標準化特徵權重與符號一致率（前 10 大有 9 項達 7/7 折一致）。}
+    \label{fig:stat_sig}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{事前註冊統計顯著性核心結果總表（真實 3M 美債 2.523\% 口徑為主，附 $R_f=0\%$ 對照）}
+\label{tab:stat_main}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{檢定維度與對象} & \textbf{Excess SR (T-Bill / $R_f=0$)} & \textbf{主要檢定（雙尾 $p$）} & \textbf{95\% CI / CAPM $\alpha, \beta$} & \textbf{多重檢定 / 檢定力} & \textbf{統計判讀} \\
+\midrule
+\multicolumn{6}{l}{\textit{維度一：策略本身顯著性（Newey-West HAC, Lo 2002 SE, Block-Bootstrap CI, DSR $N=22$）}} \\
+\textbf{\texttt{LO\_R4\_M2\_FullRevised}} & \textbf{1.098} / 1.212 & \textbf{NW $t=2.87$ ($p=0.0042^{***}$)} & Boot CI \textbf{[0.35, 1.84]}；勝率 $p=0.00005$ & 實證 DSR \textbf{92.9\% / 96.1\%} & \textbf{1\% 高度顯著} \\
+\textbf{\texttt{BN\_L1\_M2\_Embed}} & \textbf{0.953} / 0.983 & \textbf{NW $t=2.19$ ($p=0.0288^{**}$)} & Boot CI \textbf{[0.10, 1.80]}；Lo $p=0.0281$ & 實證 DSR 86.4\% / 88.0\% & \textbf{5\% 顯著} \\
+\texttt{Overlay (SPX+BN\_L1)} & \textbf{0.889} / 1.013 & \textbf{NW $t=2.52$ ($p=0.0118^{**}$)} & Boot CI [0.14, 1.74]；Lo $p=0.0350$ & 實證 DSR 81.8\% / 88.6\% & \textbf{5\% 顯著} \\
+\texttt{SPX\_BuyHold}（大盤） & 0.626 / 0.749 & NW $t=1.82$ ($p=0.0691^*$) & Boot CI $[-0.07, 1.42]$（含負）；Lo $p=0.101$ & --- & T-Bill 下不達 5\% \\
+\midrule
+\multicolumn{6}{l}{\textit{維度二與三：贏過大盤（CAPM $\alpha$）、風險對齊大盤與公平純量價基準（Ledoit-Wolf 差值檢定）}} \\
+\textbf{\texttt{LO\_R4\_M2} vs.\ \texttt{SPX}} & $\Delta\text{SR}=+0.472$ & \textbf{CAPM $\alpha=+6.66\%$ ($p=0.0231^{**}$)} & LW $t=1.45$ ($p=0.156$)；$\beta=0.286$ & LW $p<0.05$ 需 $\Delta\text{SR}\ge 0.64$ & \textbf{CAPM $\alpha$ 5\% 顯著} \\
+\textbf{\texttt{BN\_L1\_M2} CAPM 迴歸} & SR $= 0.953$ & \textbf{CAPM $\alpha=+6.52\%$ ($p=0.0397^{**}$)} & \textbf{$\beta=+0.018$ ($p=0.378$ 嚴格零 Beta)} & --- & \textbf{5\% 純 Alpha＋零 Beta} \\
+\textbf{\texttt{Overlay} vs.\ \texttt{SPX}} & $\Delta\text{SR}=+0.263$ & \textbf{CAPM $\alpha=+6.52\%$ ($p=0.0397^{**}$)} & LW $t=1.72$ ($p=0.1076$，貼近 10\%) & LW $p<0.05$ 需 $\Delta\text{SR}\ge 0.30$ & \textbf{CAPM $\alpha$ 5\% 顯著} \\
+\texttt{LO\_R4\_M2} vs.\ \texttt{SPY\_VT12} & $\Delta\text{SR}=+0.344$ & LW $t=0.92$ ($p=0.367$, n.s.) & CAPM $\alpha=+6.66\%$ ($p=0.0231^{**}$) & LW $p<0.05$ 需 $\Delta\text{SR}\ge 0.73$ & 一致領先，短樣本 MDE 高 \\
+\texttt{LO\_R4\_M2} vs.\ \texttt{LO\_R4\_M0} & $\Delta\text{SR}=+0.172$ & LW $t=1.01$ ($p=0.325$, n.s.) & 日報酬差 NW $t=0.95$ ($p=0.344$) & LW $p<0.05$ 需 $\Delta\text{SR}\ge 0.33$ & 方向一致，$\rho=0.91$ MDE 高 \\
+\texttt{BN\_L1\_M2} vs.\ \texttt{BN\_L0\_M0} & $\Delta\text{SR}=+0.119$ & LW $t=0.59$ ($p=0.566$, n.s.) & MDD 改善 $+3.83\%$ ($p=0.387$) & LW $p<0.05$ 需 $\Delta\text{SR}\ge 0.40$ & 方向一致，6.4 年檢定力受限 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{rigorbox}{四大核心計量結論與檢定力誠實剖析}
+\begin{enumerate}[itemsep=2pt, topsep=1.5pt]
+    \item \textbf{真實利率與 CAPM $\alpha$ 雙冠軍全數達標}：3M T-Bill 口徑下，\texttt{LO\_R4\_M2}（SR 1.098, $p=0.0042$；$\alpha=+6.66\%, p=0.0231$）與 \texttt{BN\_L1\_M2}（SR 0.953, $p=0.0288$；$\alpha=+6.52\%, p=0.0397$ 且嚴格零 Beta）均達 1\%--5\% 顯著；同期大盤自身（SR 0.626, Lo $p=0.101$）反未達 5\%。
+    \item \textbf{兩策略 Sharpe 差值之誠實檢定力界定}：6.40 年樣本中，高度相關策略達 5\% 雙尾 LW 顯著須 $\Delta\text{SR}\ge 0.333\text{--}0.732$（80\% MDE 需 $0.48\text{--}1.05$）。故策略差值屬「跨場景一致領先，尚未達 5\% 雙尾 LW 顯著」；AI 語義顯著增量體現於 \textbf{26 季 RankIC（$p=0.030$）}、\textbf{IC 收斂（$p=0.0002$）}、\textbf{5 日波動 QLIKE（$p=0.032$）}與\textbf{雙冠軍 CAPM $\alpha$（5\% 顯著）}。
+    \item \textbf{\texttt{Open(t=0)} 無執行時間差進場顯著性存活（表~\ref{tab:open_entry}）}：移除全部事件日收盤特徵後，雙冠軍於真實 T-Bill 下仍達 5\% 顯著（$p=0.0139$ 與 $p=0.0461$），純量價中性基準 \texttt{BN\_L0\_M0\_Open} 則跌出顯著（$p=0.1036$）。
+    \item \textbf{主力模型 \texttt{M2} 跨 7 折可解釋性穩定（圖~\ref{fig:stat_sig}(c)）}：L2-Ridge \texttt{M2} 前 10 大標準化權重有 \textbf{9 項達 7/7 折 100\% 符號一致}，Embedding 語義主軸（第 3、7 名）與跨季偏移（第 11 名）皆穩定貢獻，印證語義方向性機制。
+\end{enumerate}
+\end{rigorbox}
+
+\begin{table}[H]
+\centering
+\caption{無執行時間差檢驗：剔除全部事件日收盤特徵並改以 \texttt{Open(t=0)} 進場之回測顯著性（真實 T-Bill 口徑）}
+\label{tab:open_entry}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{\texttt{Open(t=0)} 進場策略} & \textbf{交易筆數} & \textbf{Net SR ($R_f=0$ / T-Bill)} & \textbf{年化淨報酬} & \textbf{最大回撤} & \textbf{NW $t$（雙尾 $p$）} & \textbf{CAPM $\alpha$（NW $t, p$）} \\
+\midrule
+\textbf{\texttt{LO\_R4\_M2\_Open}} & 559 & \textbf{1.027 / 0.914} & $+9.81\%$ & $-15.29\%$ & \textbf{2.46 ($p=0.0139^{**}$)} & $+4.96\%$ ($t=1.74, p=0.081^*$) \\
+\texttt{LO\_R4\_M0\_Open\_Quant} & 680 & 0.901 / 0.786 & $+8.76\%$ & $-16.66\%$ & 2.18 ($p=0.0296^{**}$) & $+3.67\%$ ($t=1.35, p=0.177$) \\
+\textbf{\texttt{BN\_L1\_M2\_Open}} & 666 & \textbf{0.837 / 0.804} & $+6.43\%$ & \textbf{$-12.18\%$} & \textbf{2.00 ($p=0.0461^{**}$)} & $+5.93\%$ ($t=1.86, p=0.064^*$) \\
+\texttt{BN\_L0\_M0\_Open} & 680 & 0.715 / 0.684 & $+5.64\%$ & $-14.83\%$ & 1.63 ($p=0.1036$, n.s.) & $+5.17\%$ ($t=1.49, p=0.136$) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% ==================== 第七章 ====================
+\section{結論、研究限制與未來展望}
+
+\subsection{核心研究貢獻總結}
+\begin{enumerate}
+    \item \textbf{低成本高信度之多模態語義挖掘}：僅耗資 \$4.97 美元完成 4,412 場去識別化法說會語氣與向量抽取，兩套訊號高度正交（$|\rho|\le 0.141$）且於盲測精準重現 10 年總經循環。
+    \item \textbf{確立「時間尺度與任務分離」建模原則}：非結構化語義屬中慢速基本面訊號，於 20 日視窗顯著穩定橫斷面選股（IC 標準差收斂 $p=0.0002$、RankIC 跨入 5\% 顯著）；波動率預警以 13 項短週期微結構為主軸（20d AUC 0.8428，$p<0.00001$），結合語義顯著降低 5 日首週 QLIKE 風險損失（$p=0.032$）。
+    \item \textbf{雙旗艦經得起真實利率、滑價、門檻與無時間差考驗}：\texttt{LO\_R4\_M2}（Excess SR 1.098、$\alpha=+6.66\%$、MDD 腰斬至 $-15.51\%$）與 \texttt{BN\_L1\_M2}（Excess SR 0.953、$\alpha=+6.52\%$、嚴格零 Beta）於雙無風險利率口徑、2 倍滑價、\texttt{P80/P85/P90} 高原與 \texttt{Open(t=0)} 進場皆高度穩健。
+\end{enumerate}
+
+\subsection{研究限制誠實揭露}
+\begin{itemize}
+    \item \textbf{存活者偏差}：120 檔標的係依現存 S\&P 500 成分股遴選，未納歷史下市股；我們透過嚴格零 Beta 中性策略與同池 \texttt{M2} vs.\ \texttt{M0} 對照減緩影響。
+    \item \textbf{2025 Post-Cutoff 長度有限}：獨立期間涵蓋 2025 年 1--5 月（223 場），且 \texttt{BN\_L1\_M2} 於該 4 個月僅微幅正報酬（$+0.47\%$），尚須累積更多季報追蹤驗證。
+    \item \textbf{風格集中與借券成本假設}：2023 年超大型權值股集中環境下策略短暫回檔；中性組放空 SPY 已計入 2 bps 交易費與真實 T-Bill 口徑，惟未額外扣除約年化 0.3\% 之 ETF 借券費。
+    \item \textbf{短樣本策略差值檢定力限制}：6.4 年樣本下兩高度相關策略之 Ledoit-Wolf Sharpe 差值尚未達 5\% 雙尾顯著，有待更長歷史或擴展標的池提升檢定力。
+\end{itemize}
+
+\subsection{未來研究與實務延伸方向}
+\begin{enumerate}
+    \item \textbf{VIX 條件式波動縮倉}：運用「平靜期高波動＝成長 Alpha、恐慌期高波動＝尾部風險」發現，僅於事前 $\text{VIX}\ge 20$ 時啟動縮倉，兼顧市場中性模式之 Sharpe 與低回撤。
+    \item \textbf{擴展完整歷史 S\&P 500 池與產業中性化}：納入歷史下市股徹底消除存活者偏差，並結合 GICS 產業中性配對緩解風格集中風險。
+    \item \textbf{即時法說會決策輔助儀表板}：整合去識別化重點引文、五維語氣儀表、跨季偏移軌跡與雙尺度波動紅燈，落地為投研團隊即時風控與選股系統。
+\end{enumerate}
+
+\end{document}
