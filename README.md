@@ -21,15 +21,8 @@
 
 ## 二、組員閱讀導覽（從哪裡開始看）
 
-### 1. 最新主報告（建議優先閱讀）
-- [`final_project_report.pdf`](final_project_report.pdf)：**完整專案總結報告**（方法論、消融實驗、策略回測與統計檢定總覽）
-- [`stage6_backtest_strategy_report.pdf`](stage6_backtest_strategy_report.pdf)：**Stage 6 策略回測、風險混淆矩陣與統計顯著性完整專題報告**
-- [`team_progress_report.pdf`](team_progress_report.pdf)：團隊分工與研究進度報告
-
-### 2. 階段性專題報告與結果檔
-- [`horizon_5d_vs_20d_prediction_report.pdf`](horizon_5d_vs_20d_prediction_report.pdf)：5 日 vs. 20 日預測週期與短週期波動特徵升級報告
-- [`stage5_prediction_report.pdf`](stage5_prediction_report.pdf)：Stage 5 預測結果與 TreeSHAP 可解釋性報告
-- [`outputs/`](outputs/)：各階段 Markdown 審計報告、完整指標 JSON 與所有高解析度圖表（[`outputs/figures/`](outputs/figures/)）
+- [`final_project_report.pdf`](final_project_report.pdf)：**最終完整專案報告**（研究動機、資料工程、多模態消融實驗、Stage 6 三引擎回測、風險混淆矩陣與統計顯著性檢定總覽；LaTeX 原始檔為 [`final_project_report.tex`](final_project_report.tex)）
+- [`outputs/`](outputs/)：各階段 Markdown 審計報告（如 `stage5_results_report.md`、`stage6_backtest_report.md`、`stage6_stat_significance_report.md`）、完整指標 JSON 與所有高解析度圖表（[`outputs/figures/`](outputs/figures/)）
 
 ---
 

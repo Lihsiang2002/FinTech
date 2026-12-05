@@ -30,3 +30,14 @@ __pycache__/
 *.fls
 *.fdb_latexmk
 *.synctex.gz
+
+# Intermediate Progress Reports (Local Only; GitHub keeps final_project_report.*)
+horizon_5d_vs_20d_prediction_report.*
+interim_stage0_to_stage5_report.*
+local_database_stage_report.*
+revised_project_plan.*
+stage5_prediction_report.*
+stage6_backtest_strategy_report.*
+stage6_stat_significance_plan.md
+team_progress_report.*
+期中報告.pdf
