@@ -9,6 +9,10 @@ env/
 # Data Lakehouse (Large & Local Only)
 data/
 
+# Local Submission Package & PPT Build Workspace (Large / Local Only)
+FinTech_Submission/
+projects/
+
 # Python
 __pycache__/
 *.py[cod]

@@ -31,6 +31,7 @@ from src.config import (
     STAGE5_FIGURES_DIR,
     STAGE6_SENSITIVITY_JSON,
     STAGE6_SENSITIVITY_MD,
+    STAGE6_STAT_SIG_JSON,
     STRAT_CFG,
     ensure_project_dirs,
 )
@@ -510,6 +511,10 @@ def _draw_single_cm_panel(
     title: str,
     footer: str,
     cmap: str = "Blues",
+    title_color: str = "#122E52",
+    footer_color: str = "#1B365D",
+    footer_fc: str = "#F4F7FC",
+    footer_ec: str = "#B0C4DE",
 ) -> None:
     """繪製單張高可讀性 2x2 混淆矩陣子圖（列標準化 % ＋ 精確筆數 ＋ 語意標籤）。"""
     row_pct = cm / np.maximum(cm.sum(axis=1, keepdims=True), 1.0) * 100.0
@@ -542,7 +547,7 @@ def _draw_single_cm_panel(
     )
     ax.set_xlabel("Model Predicted Risk (Strictly Causal)", fontsize=8.3, labelpad=6)
     ax.set_ylabel("Realized 20d Volatility", fontsize=8.3)
-    ax.set_title(title, fontsize=9.3, fontweight="bold", pad=8)
+    ax.set_title(title, fontsize=9.3, fontweight="bold", color=title_color, pad=8)
     ax.text(
         0.5,
         -0.28,
@@ -551,13 +556,13 @@ def _draw_single_cm_panel(
         ha="center",
         va="top",
         fontsize=7.3,
-        color="#1B365D",
-        bbox=dict(boxstyle="round,pad=0.28", fc="#F4F7FC", ec="#B0C4DE", lw=0.75),
+        color=footer_color,
+        bbox=dict(boxstyle="round,pad=0.28", fc=footer_fc, ec=footer_ec, lw=0.75),
     )
 
 
 def plot_cm_style_a_severity(cm_results: Dict[str, Any], out_path: Path) -> None:
-    """版本 A：標準 P80 / P85 混淆矩陣 ＋ 極端劇震分級捕獲率（Severity Capture）。"""
+    """版本 A：全體母體 P80 混淆矩陣 ＋ 實際交易候選池（679 筆）P80 混淆矩陣 ＋ 極端劇震分級捕獲率。"""
     plt.rcParams["font.sans-serif"] = ["DejaVu Sans"]
     plt.rcParams["axes.unicode_minus"] = False
 
@@ -572,22 +577,58 @@ def plot_cm_style_a_severity(cm_results: Dict[str, Any], out_path: Path) -> None
     y20 = p20.loc[valid, "label_rv_20d"].to_numpy(dtype=np.float64)
     pr_v = pr20[valid]
 
+    # 讀取 679 筆實際候選池（M2 Top 20%）之嚴格因果風險混淆矩陣
+    stat_data = json.loads(STAGE6_STAT_SIG_JSON.read_text(encoding="utf-8"))
+    cand_p80 = stat_data["step5_diagnostics"]["candidate_pool_recall"]["20d_V3"]["P80"]
+    n_cand = int(cand_p80["n_cand_eval"])
+    cm_cand = np.array(
+        [[cand_p80["tn"], cand_p80["fp"]], [cand_p80["fn"], cand_p80["tp"]]],
+        dtype=np.float64,
+    )
+    assert int(cm_cand.sum()) == n_cand and n_cand == 679, f"候選池筆數異常：{int(cm_cand.sum())} vs {n_cand}"
+
     fig, axes = plt.subplots(1, 3, figsize=(15.6, 5.1), dpi=180)
     fig.patch.set_facecolor("white")
 
-    # (a) 20d V3 @ P80 & (b) 20d V3 @ P85
-    for idx_ax, q_lbl, title in (
-        (0, "P80", "(a) 20d V3 | Causal P80 (Top 20% Benchmark)"),
-        (1, "P85", "(b) 20d V3 | Causal P85 (Top 15% Live Alert)"),
-    ):
-        info = cm_results["20d_V3"][q_lbl]
-        cm = np.array([[info["tn"], info["fp"]], [info["fn"], info["tp"]]], dtype=np.float64)
-        top_int = int(round((1.0 - info["quantile"]) * 100))
-        footer = (
-            f"Acc={info['accuracy']*100:.1f}% | Spec={info['specificity']*100:.1f}% | "
-            f"Rec={info['recall']*100:.1f}% ({info['recall_lift']:.1f}x) | AUC={info['roc_auc']:.3f}"
-        )
-        _draw_single_cm_panel(axes[idx_ax], cm, info["realized_rv_threshold"] * 100.0, top_int, title, footer, "Blues")
+    # (a) 全體母體 20d V3 @ P80
+    info_all = cm_results["20d_V3"]["P80"]
+    cm_all = np.array([[info_all["tn"], info_all["fp"]], [info_all["fn"], info_all["tp"]]], dtype=np.float64)
+    n_all = int(cm_all.sum())
+    footer_all = (
+        f"Acc={info_all['accuracy']*100:.1f}% | Spec={info_all['specificity']*100:.1f}% | "
+        f"Rec={info_all['recall']*100:.1f}% ({info_all['recall_lift']:.1f}x) | AUC={info_all['roc_auc']:.3f}"
+    )
+    _draw_single_cm_panel(
+        axes[0],
+        cm_all,
+        info_all["realized_rv_threshold"] * 100.0,
+        20,
+        f"(a) All OOS Events (n={n_all:,}) | 20d V3 @ P80",
+        footer_all,
+        cmap="Blues",
+        title_color="#122E52",
+    )
+
+    # (b) 實際交易候選池（679 筆 M2 Top 20%）20d V3 @ P80 —— 佐證候選池抓得更準
+    rec_lift_pp = (cand_p80["recall"] - info_all["recall"]) * 100.0
+    sev50_pct = float(cand_p80["severe_50pct_recall"]) * 100.0
+    footer_cand = (
+        f"Rec={cand_p80['recall']*100:.1f}% ({rec_lift_pp:+.1f}pp vs All) | "
+        f"Spec={cand_p80['specificity']*100:.1f}% | >=50% Crash={sev50_pct:.1f}%"
+    )
+    _draw_single_cm_panel(
+        axes[1],
+        cm_cand,
+        float(cand_p80["rv_threshold"]) * 100.0,
+        20,
+        f"(b) Live Candidate Pool (n={n_cand:,}) | 20d V3 @ P80",
+        footer_cand,
+        cmap="BuGn",
+        title_color="#12706C",
+        footer_color="#0E5A56",
+        footer_fc="#EFF9F8",
+        footer_ec="#7BBFB9",
+    )
 
     # (c) Extreme Volatility Severity Capture Rate
     ax = axes[2]
@@ -613,7 +654,7 @@ def plot_cm_style_a_severity(cm_results: Dict[str, Any], out_path: Path) -> None
     ax.set_xticklabels(x_lbls, fontsize=7.7)
     ax.set_ylim(0.0, 105.0)
     ax.set_ylabel("High-Risk Capture Rate / Recall (%)", fontsize=8.4)
-    ax.set_title("(c) Capture Rate Rises Sharply on Extreme Shocks", fontsize=9.3, fontweight="bold", pad=8)
+    ax.set_title("(c) Capture Rate Rises Sharply on Extreme Shocks", fontsize=9.3, fontweight="bold", color="#122E52", pad=8)
     ax.legend(loc="upper left", frameon=True, framealpha=0.92, fontsize=7.1)
     ax.grid(axis="y", alpha=0.25)
     ax.text(
@@ -629,15 +670,15 @@ def plot_cm_style_a_severity(cm_results: Dict[str, Any], out_path: Path) -> None
     )
 
     fig.suptitle(
-        "Style A — Standard Causal Confusion Matrices (P80/P85) + Extreme-Risk Severity Capture (OOS 2019-2025)",
+        "Causal Risk Audit: All OOS Events (n=3,022) vs. Live Candidate Pool (n=679) + Extreme Shock Capture",
         fontsize=10.8,
         fontweight="bold",
+        color="#122E52",
         y=1.02,
     )
     plt.tight_layout(pad=1.6)
     fig.savefig(out_path, dpi=180, bbox_inches="tight")
     plt.close(fig)
-
 
 def plot_cm_style_b_roc_p65(out_path: Path) -> None:
     """版本 B：完整 ROC 曲線（標示 P85/P80/P65 操作點）＋ P80 平衡點 vs. P65 高警戒點混淆矩陣對照。"""

@@ -1346,6 +1346,7 @@ def plot_stat_significance_summary(results: Dict[str, Any], out_path: Path) -> N
         ("LO_R4_M2_FullRevised", "LO-R4 M2 (Champion)", "#1E8449"),
         ("LO_R4_M0_QuantVolOnly", "LO-R4 M0 (Fair Quant)", "#5DADE2"),
         ("BN_L1_M2_Embed", "BN-L1 M2 (Mkt-Neutral)", "#1B4F72"),
+        ("BN_L0_M0_Quant", "BN-L0 M0 (Quant Neutral)", "#7FB3D5"),
         ("Overlay_SPX_Plus_BN_L1", "SPX + BN-L1 Overlay", "#8E44AD"),
         ("SPY_VolTarget_12pct", "SPY VolTarget 12%", "#D35400"),
         ("SPX_BuyHold", "S&P 500 Buy&Hold", "#566573"),
@@ -1409,12 +1410,14 @@ def plot_stat_significance_summary(results: Dict[str, Any], out_path: Path) -> N
     # (b) Key Significance t-Statistics & CAPM Alpha (Caliber 2 T-Bill Excess)
     ax = axes[1]
     t_items = [
-        ("LO-R4 M2 CAPM Alpha\n(vs. SPX, T-Bill)", results["dim3_vs_market"]["T3_1_LO_R4_vs_SPX"]["caliber2_tbill"]["capm"]["alpha_t"], results["dim3_vs_market"]["T3_1_LO_R4_vs_SPX"]["caliber2_tbill"]["capm"]["alpha_p_two_sided"]),
-        ("BN-L1 M2 CAPM Alpha\n(Beta=+0.018, T-Bill)", results["dim3_vs_market"]["T3_4_BN_L1_CAPM"]["caliber2_tbill"]["alpha_t"], results["dim3_vs_market"]["T3_4_BN_L1_CAPM"]["caliber2_tbill"]["alpha_p_two_sided"]),
-        ("LO-R4 M2 vs SPY VT12%\n(LW Sharpe Diff)", results["dim3_vs_market"]["T3_2_LO_R4_vs_SPY_VT12"]["caliber2_tbill"]["ledoit_wolf"]["student_t"], results["dim3_vs_market"]["T3_2_LO_R4_vs_SPY_VT12"]["caliber2_tbill"]["ledoit_wolf"]["p_two_sided"]),
-        ("LO-R4 M2 vs Fair M0\n(LW Sharpe Diff)", results["dim2_vs_quant_baseline"]["T2_3_LO_R4_M2_vs_M0_QuantVolOnly"]["caliber2_tbill"]["ledoit_wolf"]["student_t"], results["dim2_vs_quant_baseline"]["T2_3_LO_R4_M2_vs_M0_QuantVolOnly"]["caliber2_tbill"]["ledoit_wolf"]["p_two_sided"]),
-        ("BN-L1 M2 vs BN-L0 M0\n(LW Sharpe Diff)", results["dim2_vs_quant_baseline"]["T2_1_BN_L1_M2_vs_BN_L0_M0"]["caliber2_tbill"]["ledoit_wolf"]["student_t"], results["dim2_vs_quant_baseline"]["T2_1_BN_L1_M2_vs_BN_L0_M0"]["caliber2_tbill"]["ledoit_wolf"]["p_two_sided"]),
-        ("20d M2 26-Qtr RankIC\n(NW t-stat)", results["dim1_model_ic"]["single_models"]["M2_plus_embed"]["nw_t_stat"], results["dim1_model_ic"]["single_models"]["M2_plus_embed"]["nw_p_two_sided"]),
+        ("LO-R4 M2 CAPM Alpha (T-Bill)", results["dim3_vs_market"]["T3_1_LO_R4_vs_SPX"]["caliber2_tbill"]["capm"]["alpha_t"], results["dim3_vs_market"]["T3_1_LO_R4_vs_SPX"]["caliber2_tbill"]["capm"]["alpha_p_two_sided"]),
+        ("LO-R4 M0 CAPM Alpha (Quant)", results["dim3_vs_market"]["T3_1b_LO_R4_M0_CAPM"]["caliber2_tbill"]["alpha_t"], results["dim3_vs_market"]["T3_1b_LO_R4_M0_CAPM"]["caliber2_tbill"]["alpha_p_two_sided"]),
+        ("BN-L1 M2 CAPM Alpha (T-Bill)", results["dim3_vs_market"]["T3_4_BN_L1_CAPM"]["caliber2_tbill"]["alpha_t"], results["dim3_vs_market"]["T3_4_BN_L1_CAPM"]["caliber2_tbill"]["alpha_p_two_sided"]),
+        ("BN-L0 M0 CAPM Alpha (Quant)", results["dim3_vs_market"]["T3_4c_BN_L0_M0_CAPM"]["caliber2_tbill"]["alpha_t"], results["dim3_vs_market"]["T3_4c_BN_L0_M0_CAPM"]["caliber2_tbill"]["alpha_p_two_sided"]),
+        ("20d M2 26-Qtr RankIC (NW)", results["dim1_model_ic"]["single_models"]["M2_plus_embed"]["nw_t_stat"], results["dim1_model_ic"]["single_models"]["M2_plus_embed"]["nw_p_two_sided"]),
+        ("20d M0 26-Qtr RankIC (Quant)", results["dim1_model_ic"]["single_models"]["M0_quant_base"]["nw_t_stat"], results["dim1_model_ic"]["single_models"]["M0_quant_base"]["nw_p_two_sided"]),
+        ("LO-R4 M2 vs Fair M0 (LW Diff)", results["dim2_vs_quant_baseline"]["T2_3_LO_R4_M2_vs_M0_QuantVolOnly"]["caliber2_tbill"]["ledoit_wolf"]["student_t"], results["dim2_vs_quant_baseline"]["T2_3_LO_R4_M2_vs_M0_QuantVolOnly"]["caliber2_tbill"]["ledoit_wolf"]["p_two_sided"]),
+        ("BN-L1 M2 vs BN-L0 M0 (LW Diff)", results["dim2_vs_quant_baseline"]["T2_1_BN_L1_M2_vs_BN_L0_M0"]["caliber2_tbill"]["ledoit_wolf"]["student_t"], results["dim2_vs_quant_baseline"]["T2_1_BN_L1_M2_vs_BN_L0_M0"]["caliber2_tbill"]["ledoit_wolf"]["p_two_sided"]),
     ]
     yt = np.arange(len(t_items))
     tvals = [x[1] for x in t_items]
@@ -1594,7 +1597,7 @@ def write_stat_sig_markdown(results: Dict[str, Any], out_path: Path) -> None:
                 f"**{cp['alpha_ann']*100:+.2f}%** (t={cp['alpha_t']:.2f}, p={cp['alpha_p_two_sided']:.4f}) | "
                 f"{cp['beta']:+.3f} ({cp['beta_p_vs_zero']:.4f}) |"
             )
-    for tk in ("T3_4_BN_L1_CAPM", "T3_4b_BN_R4_CAPM"):
+    for tk in ("T3_4_BN_L1_CAPM", "T3_4c_BN_L0_M0_CAPM", "T3_1b_LO_R4_M0_CAPM", "T3_4b_BN_R4_CAPM"):
         tv = results["dim3_vs_market"][tk]
         for clbl, ck in (("Rf=0%", "caliber1_rf0"), ("3M T-Bill", "caliber2_tbill")):
             cp = tv[ck]
@@ -1729,7 +1732,12 @@ def run_full_stat_significance_suite() -> Dict[str, Any]:
     dim1_trades: Dict[str, Any] = {}
     sc_rate = STRAT_CFG.stock_cost_bps_one_way / 10_000.0
     hc_rate = STRAT_CFG.spy_hedge_cost_bps_one_way / 10_000.0
-    for sk, is_pa in (("LO_R4_M2_FullRevised", False), ("BN_L1_M2_Embed", True)):
+    for sk, is_pa in (
+        ("LO_R4_M2_FullRevised", False),
+        ("LO_R4_M0_QuantVolOnly", False),
+        ("BN_L1_M2_Embed", True),
+        ("BN_L0_M0_Quant", True),
+    ):
         sdf = sig_map[sk]
         tr_df = sdf[sdf["signal"] == 1].copy()
         if is_pa:
@@ -1795,7 +1803,12 @@ def run_full_stat_significance_suite() -> Dict[str, Any]:
                 "mdd_diff": block_bootstrap_mdd_diff(tmap[k1], tmap[k2]),
             }
 
-    for tname, sk in (("T3_4_BN_L1_CAPM", "BN_L1_M2_Embed"), ("T3_4b_BN_R4_CAPM", "BN_R4_M2_FullRevised")):
+    for tname, sk in (
+        ("T3_4_BN_L1_CAPM", "BN_L1_M2_Embed"),
+        ("T3_4c_BN_L0_M0_CAPM", "BN_L0_M0_Quant"),
+        ("T3_1b_LO_R4_M0_CAPM", "LO_R4_M0_QuantVolOnly"),
+        ("T3_4b_BN_R4_CAPM", "BN_R4_M2_FullRevised"),
+    ):
         dim3_res[tname] = {
             "caliber1_rf0": capm_regression_nw(exc_map_0[sk], spx_exc_0),
             "caliber2_tbill": capm_regression_nw(exc_map_t[sk], spx_exc_t),

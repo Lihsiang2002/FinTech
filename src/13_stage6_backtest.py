@@ -35,6 +35,10 @@ from src.config import (
     RAW_MACRO_INDEX_PATH,
     RAW_MARKET_OHLCV_PATH,
     STAGE5_FIGURES_DIR,
+    STAGE6_CHAMPION_BN_DAILY_CSV,
+    STAGE6_CHAMPION_BN_TRADES_CSV,
+    STAGE6_CHAMPION_LO_DAILY_CSV,
+    STAGE6_CHAMPION_LO_TRADES_CSV,
     STAGE6_METRICS_JSON,
     STAGE6_REPORT_MD,
     STRAT_CFG,
@@ -453,6 +457,140 @@ def simulate_stage6_backtest(
     if "info_ratio_vs_spx" in net_m:
         stats["info_ratio_vs_spx"] = net_m["info_ratio_vs_spx"]
     return daily_df, stats
+
+
+def build_trade_log_dataframe(
+    strategy_name: str,
+    sig_df: pd.DataFrame,
+    spec: StrategySpec,
+    stock_ret_mat: pd.DataFrame,
+    spx_ret_series: pd.Series,
+    mode: str,
+    hedge_mode: str,
+    stock_cost_bps: float = STRAT_CFG.stock_cost_bps_one_way,
+    spy_cost_bps: float = STRAT_CFG.spy_hedge_cost_bps_one_way,
+    hold_days: int = STRAT_CFG.hold_days,
+) -> pd.DataFrame:
+    """建構單一策略嚴格對應回測引擎之逐筆交易紀錄表（與 simulate_stage6_backtest 100% 一致）。"""
+    all_dates = [str(d) for d in spx_ret_series.index]
+    date_to_pos = {d: i for i, d in enumerate(all_dates)}
+    stock_cost_rate = stock_cost_bps / 10_000.0
+    spy_cost_rate = spy_cost_bps / 10_000.0
+
+    rows: List[Dict[str, Any]] = []
+    for row in sig_df.itertuples(index=False):
+        if int(row.signal) != 1:
+            continue
+        ev_d = str(row.event_trading_date)
+        pos = date_to_pos.get(ev_d)
+        if pos is None or pos + hold_days >= len(all_dates):
+            continue
+        sym = str(row.symbol)
+        if sym not in stock_ret_mat.columns:
+            continue
+
+        raw_beta = float(row.pre_beta_60d) if pd.notna(row.pre_beta_60d) else 1.0
+        h_ratio = (
+            float(np.clip(raw_beta, STRAT_CFG.beta_clip_min, STRAT_CFG.beta_clip_max))
+            if (mode == "portable_alpha" and hedge_mode == "beta")
+            else (1.0 if mode == "portable_alpha" else 0.0)
+        )
+        stock_r = float(row.label_ret_20d)
+        spx_r = float(row.label_spx_ret_20d)
+        if mode == "portable_alpha":
+            gross_r = stock_r - h_ratio * spx_r
+            rt_cost = 2.0 * (stock_cost_rate + h_ratio * spy_cost_rate)
+        else:
+            gross_r = stock_r
+            rt_cost = 2.0 * stock_cost_rate
+        net_r = gross_r - rt_cost
+
+        rows.append(
+            {
+                "strategy": strategy_name,
+                "mode": mode,
+                "event_id": str(row.event_id),
+                "symbol": sym,
+                "entry_date": ev_d,
+                "exit_date": all_dates[pos + hold_days],
+                "hold_days": int(hold_days),
+                "pred_ret_20d": round(float(getattr(row, spec.ret_col)), 6),
+                "pred_rv_20d": round(float(getattr(row, spec.vol20_col)), 6),
+                "pred_rv_5d": round(float(getattr(row, spec.vol5_col)), 6),
+                "raw_mult": round(float(row.raw_mult), 4),
+                "soft_scaled_5d": bool(getattr(row, "soft_scaled_5d", False)),
+                "soft_scaled_20d": bool(getattr(row, "soft_scaled_20d", False)),
+                "pre_beta_60d": round(raw_beta, 4),
+                "hedge_ratio": round(h_ratio, 4),
+                "stock_ret_20d": round(stock_r, 6),
+                "spx_ret_20d": round(spx_r, 6),
+                "gross_trade_ret": round(gross_r, 6),
+                "roundtrip_cost": round(rt_cost, 6),
+                "net_trade_ret": round(net_r, 6),
+                "is_win": bool(net_r > 0.0),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def export_champion_strategy_csvs(
+    sig_frames: Dict[str, pd.DataFrame],
+    revised_bn_specs: List[StrategySpec],
+    revised_lo_curves: Dict[str, pd.DataFrame],
+    revised_lo_stats: Dict[str, Dict[str, Any]],
+    revised_bn_curves: Dict[str, pd.DataFrame],
+    revised_bn_stats: Dict[str, Dict[str, Any]],
+    stock_ret_mat: pd.DataFrame,
+    spx_ret_series: pd.Series,
+) -> None:
+    """輸出兩個冠軍策略（LO_R4_M2_FullRevised 與 BN_L1_M2_Embed）之逐筆交易與日頻淨值 CSV。"""
+    spec_by_name = {sp.name: sp for sp in revised_bn_specs}
+    champions = [
+        (
+            "LO_R4_M2_FullRevised",
+            sig_frames["BN_R4_M2_FullRevised"],
+            spec_by_name["BN_R4_M2_FullRevised"],
+            "long_only",
+            "none",
+            revised_lo_curves["LO_R4_M2_FullRevised"],
+            revised_lo_stats["LO_R4_M2_FullRevised"],
+            STAGE6_CHAMPION_LO_TRADES_CSV,
+            STAGE6_CHAMPION_LO_DAILY_CSV,
+        ),
+        (
+            "BN_L1_M2_Embed",
+            sig_frames["BN_L1_M2_Embed"],
+            spec_by_name["BN_L1_M2_Embed"],
+            "portable_alpha",
+            "beta",
+            revised_bn_curves["BN_L1_M2_Embed"],
+            revised_bn_stats["BN_L1_M2_Embed"],
+            STAGE6_CHAMPION_BN_TRADES_CSV,
+            STAGE6_CHAMPION_BN_DAILY_CSV,
+        ),
+    ]
+
+    for name, sdf, sp, mode, h_mode, daily_df, stats, trades_path, daily_path in champions:
+        trades_df = build_trade_log_dataframe(
+            strategy_name=name,
+            sig_df=sdf,
+            spec=sp,
+            stock_ret_mat=stock_ret_mat,
+            spx_ret_series=spx_ret_series,
+            mode=mode,
+            hedge_mode=h_mode,
+        )
+        assert len(trades_df) == int(stats["n_trades"]), (
+            f"{name} 交易筆數不一致：{len(trades_df)} vs {stats['n_trades']}"
+        )
+        assert abs(float(trades_df["net_trade_ret"].mean()) - float(stats["mean_trade_net_ret"])) < 1e-4, (
+            f"{name} 平均單筆淨報酬不一致"
+        )
+        trades_df.to_csv(trades_path, index=False, encoding="utf-8-sig")
+
+        d_out = daily_df.copy()
+        d_out["net_drawdown"] = d_out["net_equity"] / d_out["net_equity"].cummax() - 1.0
+        d_out.to_csv(daily_path, index=False, encoding="utf-8-sig")
 
 
 # ==================== 4. 視覺化圖表生成 ====================
@@ -1153,6 +1291,16 @@ def run_stage6_backtest() -> Dict[str, Any]:
 
     STAGE6_METRICS_JSON.write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
     write_stage6_report(metrics, STAGE6_REPORT_MD)
+    export_champion_strategy_csvs(
+        sig_frames=sig_frames,
+        revised_bn_specs=revised_bn_specs,
+        revised_lo_curves=revised_lo_curves,
+        revised_lo_stats=revised_lo_stats,
+        revised_bn_curves=revised_bn_curves,
+        revised_bn_stats=revised_bn_stats,
+        stock_ret_mat=stock_ret_mat,
+        spx_ret_series=spx_ret_series,
+    )
 
     fig_pa = STAGE5_FIGURES_DIR / "fig_stage6_portable_alpha_ablation.png"
     fig_lo = STAGE5_FIGURES_DIR / "fig_stage6_long_only_vs_spy.png"
@@ -1166,6 +1314,11 @@ def run_stage6_backtest() -> Dict[str, Any]:
 
     print(f"[Stage 6] 指標 JSON：{STAGE6_METRICS_JSON}")
     print(f"[Stage 6] 報告 MD：{STAGE6_REPORT_MD}")
+    print(
+        f"[Stage 6] 冠軍策略 CSV：{STAGE6_CHAMPION_LO_TRADES_CSV.name}, "
+        f"{STAGE6_CHAMPION_LO_DAILY_CSV.name}, {STAGE6_CHAMPION_BN_TRADES_CSV.name}, "
+        f"{STAGE6_CHAMPION_BN_DAILY_CSV.name}"
+    )
     print(f"[Stage 6] 圖表已輸出：{fig_pa.name}, {fig_lo.name}, {fig_rev.name}")
     return metrics
 

@@ -47,9 +47,12 @@ MODEL_DATASET_PATH: Path = FEATURES_DIR / "model_dataset.parquet"
 OOS_PREDICTIONS_PATH: Path = FEATURES_DIR / "oos_predictions.parquet"
 OOS_PREDICTIONS_5D_PATH: Path = FEATURES_DIR / "oos_predictions_5d_exp.parquet"
 OOS_PREDICTIONS_20D_SV_PATH: Path = FEATURES_DIR / "oos_predictions_20d_shortvol.parquet"
+OOS_PREDICTIONS_PURE_PV_VOL_PATH: Path = FEATURES_DIR / "oos_predictions_pure_pv_vol.parquet"
 
 OUTPUTS_DIR: Path = PROJECT_ROOT / "outputs"
 STAGE5_FIGURES_DIR: Path = OUTPUTS_DIR / "figures"
+SLIDE_FIGURES_DIR: Path = STAGE5_FIGURES_DIR / "slides"
+PRESENTATION_PPTX_PATH: Path = PROJECT_ROOT / "FinTech_Group7_Presentation.pptx"
 STAGE1_AUDIT_MD: Path = OUTPUTS_DIR / "stage1_raw_audit.md"
 STAGE2_AUDIT_MD: Path = OUTPUTS_DIR / "stage2_clean_audit.md"
 STAGE3_SMOKE_JSON: Path = OUTPUTS_DIR / "stage3_smoke_5calls_v2.json"
@@ -67,8 +70,16 @@ STAGE5_5D_EXP_METRICS_JSON: Path = OUTPUTS_DIR / "stage5_5d_exp_metrics.json"
 STAGE5_5D_EXP_REPORT_MD: Path = OUTPUTS_DIR / "stage5_5d_exp_report.md"
 STAGE5_20D_SV_METRICS_JSON: Path = OUTPUTS_DIR / "stage5_20d_shortvol_metrics.json"
 STAGE5_20D_SV_REPORT_MD: Path = OUTPUTS_DIR / "stage5_20d_shortvol_report.md"
+STAGE5_EXTREME_VOL_COMPARE_JSON: Path = OUTPUTS_DIR / "stage5_extreme_vol_quant_vs_mm.json"
+STAGE5_EXTREME_VOL_COMPARE_MD: Path = OUTPUTS_DIR / "stage5_extreme_vol_quant_vs_mm.md"
+FIG_EXTREME_VOL_QUANT_VS_MM: Path = STAGE5_FIGURES_DIR / "fig_extreme_vol_shock_capture_quant_vs_mm.png"
+FIG_REP3_VOL_COMPARE_WITH_QUANT: Path = STAGE5_FIGURES_DIR / "fig_rep3_5d_vs_20d_vol_compare_with_quant.png"
 STAGE6_METRICS_JSON: Path = OUTPUTS_DIR / "stage6_backtest_metrics.json"
 STAGE6_REPORT_MD: Path = OUTPUTS_DIR / "stage6_backtest_report.md"
+STAGE6_CHAMPION_LO_TRADES_CSV: Path = OUTPUTS_DIR / "trades_LO_R4_M2_FullRevised.csv"
+STAGE6_CHAMPION_LO_DAILY_CSV: Path = OUTPUTS_DIR / "daily_equity_LO_R4_M2_FullRevised.csv"
+STAGE6_CHAMPION_BN_TRADES_CSV: Path = OUTPUTS_DIR / "trades_BN_L1_M2_Embed.csv"
+STAGE6_CHAMPION_BN_DAILY_CSV: Path = OUTPUTS_DIR / "daily_equity_BN_L1_M2_Embed.csv"
 STAGE6_SENSITIVITY_JSON: Path = OUTPUTS_DIR / "stage6_threshold_sensitivity.json"
 STAGE6_SENSITIVITY_MD: Path = OUTPUTS_DIR / "stage6_threshold_sensitivity.md"
 STAGE6_STAT_SIG_JSON: Path = OUTPUTS_DIR / "stage6_stat_significance.json"
@@ -585,6 +596,21 @@ ABLATION_SETS_20D_SV: Dict[str, Tuple[str, ...]] = {
         "short_mm_event",
     ),
 }
+
+
+# 嚴格純價量基準（排除硬財報 SUE、法說會字數與所有語義特徵，僅保留市場 OHLCV / VIX / SPX 價量微結構）
+ABLATION_SETS_PURE_PV: Dict[str, Tuple[str, ...]] = {
+    "P0_pure_pv_base": ("market_pre", "event_day_close_only"),
+    "P0_pure_pv_sv": (
+        "market_pre",
+        "event_day_close_only",
+        "short_quant_pre",
+        "short_quant_event",
+    ),
+}
+
+EXTREME_VOL_SHOCK_THRESHOLD: float = 0.60
+EXTREME_VOL_SENSITIVITY_THRESHOLD: float = 0.50
 
 
 @dataclass(frozen=True)

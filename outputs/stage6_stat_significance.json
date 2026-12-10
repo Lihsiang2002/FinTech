@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-03T12:31:40.838450+00:00",
+  "generated_at_utc": "2026-12-08T17:33:23.844526+00:00",
   "oos_period": "2019-01-15 ~ 2025-06-16",
   "n_days": 1614,
   "irx_ann_mean_pct": 2.523,
@@ -1934,6 +1934,21 @@
         "p_one_sided": 0.000858
       }
     },
+    "LO_R4_M0_QuantVolOnly": {
+      "n_trades": 716,
+      "n_wins": 418,
+      "win_rate": 0.5838,
+      "binom_p_one_sided": 4e-06,
+      "clustered_mean": {
+        "n": 716,
+        "n_clusters": 386,
+        "mean": 0.016511,
+        "se_cluster": 0.004452,
+        "t_stat": 3.7088,
+        "p_two_sided": 0.000239,
+        "p_one_sided": 0.000119
+      }
+    },
     "BN_L1_M2_Embed": {
       "n_trades": 679,
       "n_wins": 349,
@@ -1947,6 +1962,21 @@
         "t_stat": 1.7833,
         "p_two_sided": 0.075345,
         "p_one_sided": 0.037672
+      }
+    },
+    "BN_L0_M0_Quant": {
+      "n_trades": 716,
+      "n_wins": 361,
+      "win_rate": 0.5042,
+      "binom_p_one_sided": 0.425894,
+      "clustered_mean": {
+        "n": 716,
+        "n_clusters": 386,
+        "mean": 0.006027,
+        "se_cluster": 0.003177,
+        "t_stat": 1.897,
+        "p_two_sided": 0.058575,
+        "p_one_sided": 0.029287
       }
     }
   },
@@ -2807,6 +2837,62 @@
         "beta_t_vs_zero": 0.8821,
         "beta_p_vs_zero": 0.377876,
         "r2": 0.0028
+      }
+    },
+    "T3_4c_BN_L0_M0_CAPM": {
+      "caliber1_rf0": {
+        "alpha_daily": 0.0002625,
+        "alpha_ann": 0.06614,
+        "alpha_se_ann": 0.03549,
+        "alpha_t": 1.8639,
+        "alpha_p_two_sided": 0.062511,
+        "alpha_p_one_sided": 0.031255,
+        "beta": 0.0109,
+        "beta_se": 0.0224,
+        "beta_t_vs_zero": 0.4867,
+        "beta_p_vs_zero": 0.626534,
+        "r2": 0.0008
+      },
+      "caliber2_tbill": {
+        "alpha_daily": 0.000254,
+        "alpha_ann": 0.06401,
+        "alpha_se_ann": 0.03536,
+        "alpha_t": 1.8102,
+        "alpha_p_two_sided": 0.070444,
+        "alpha_p_one_sided": 0.035222,
+        "beta": 0.011,
+        "beta_se": 0.0224,
+        "beta_t_vs_zero": 0.4926,
+        "beta_p_vs_zero": 0.622388,
+        "r2": 0.0008
+      }
+    },
+    "T3_1b_LO_R4_M0_CAPM": {
+      "caliber1_rf0": {
+        "alpha_daily": 0.0002151,
+        "alpha_ann": 0.05421,
+        "alpha_se_ann": 0.02796,
+        "alpha_t": 1.9389,
+        "alpha_p_two_sided": 0.052687,
+        "alpha_p_one_sided": 0.026344,
+        "beta": 0.2994,
+        "beta_se": 0.0308,
+        "beta_t_vs_zero": 9.7102,
+        "beta_p_vs_zero": 0.0,
+        "r2": 0.409
+      },
+      "caliber2_tbill": {
+        "alpha_daily": 0.0002001,
+        "alpha_ann": 0.05044,
+        "alpha_se_ann": 0.02789,
+        "alpha_t": 1.8086,
+        "alpha_p_two_sided": 0.070702,
+        "alpha_p_one_sided": 0.035351,
+        "beta": 0.2994,
+        "beta_se": 0.0308,
+        "beta_t_vs_zero": 9.7067,
+        "beta_p_vs_zero": 0.0,
+        "r2": 0.4091
       }
     },
     "T3_4b_BN_R4_CAPM": {
