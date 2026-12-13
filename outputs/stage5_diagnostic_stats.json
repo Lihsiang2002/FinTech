@@ -89,19 +89,19 @@
   "return_cases": [
     {
       "tag": "Bullish Hit (2024-25)",
-      "event_id": "SBUX_2024_Q3",
-      "symbol": "SBUX",
-      "sector": "Consumer Discretionary",
-      "date": "2024-07-31",
-      "optimism": 58.0,
-      "tone_drop": -8,
-      "ambiguity": 45,
-      "qoq_drift": 0.145,
-      "pre_rv20": 38.3,
-      "pred_ret_pct": 2.62,
-      "real_ret_pct": 21.73,
-      "pred_rv_pct": 27.0,
-      "real_rv_pct": 92.5
+      "event_id": "QCOM_2024_Q1",
+      "symbol": "QCOM",
+      "sector": "Information Technology",
+      "date": "2024-02-01",
+      "optimism": 68.5,
+      "tone_drop": -7,
+      "ambiguity": 42,
+      "qoq_drift": 0.0312,
+      "pre_rv20": 29.3,
+      "pred_ret_pct": 1.94,
+      "real_ret_pct": 11.46,
+      "pred_rv_pct": 25.8,
+      "real_rv_pct": 22.4
     },
     {
       "tag": "Bearish Hit (2022)",

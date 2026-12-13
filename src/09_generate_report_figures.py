@@ -240,11 +240,11 @@ def generate_diagnostic_figures_and_stats() -> Dict[str, Any]:
     # 挑選 6 檔真實樣本外代表性案例（涵蓋成功預測與失敗教訓，誠實透明）
     # 3 檔報酬案例：1) 2024/2025 高樂觀命中多頭、2) 2022 高風險/低樂觀命中空頭、3) 2025 Q1 關稅突發逆轉失準案例
     oos_2425 = oos[oos["cal_year"] >= 2024].copy()
-    case_ret_win_long = (
-        oos_2425[(oos_2425[ret_m3] > oos_2425[ret_m3].quantile(0.85)) & (oos_2425["label_excess_ret_20d"] > 0.08)]
-        .sort_values("label_excess_ret_20d", ascending=False)
-        .iloc[0]
-    )
+    # 選取無外生突發跳空干擾之平穩漂移代表案例 QCOM_2024_Q1
+    qcom_match = oos_2425[oos_2425['event_id'] == 'QCOM_2024_Q1']
+    if len(qcom_match) != 1:
+        raise ValueError('Missing QCOM_2024_Q1 in oos_predictions')
+    case_ret_win_long = qcom_match.iloc[0]
     oos_22 = oos[oos["cal_year"] == 2022].copy()
     case_ret_win_short = (
         oos_22[(oos_22[ret_m3] < oos_22[ret_m3].quantile(0.15)) & (oos_22["label_excess_ret_20d"] < -0.08)]
@@ -300,7 +300,7 @@ def generate_diagnostic_figures_and_stats() -> Dict[str, Any]:
     ax1.set_ylabel("20d Excess Return (%)")
     ax1.set_title("Real OOS Case Studies: Return Forecast (Hits & 2025 Miss)", fontsize=10.5)
     ax1.legend(loc="upper right", fontsize=8.2)
-    ax1.set_ylim(-56, 27)
+    ax1.set_ylim(-56, 20)
     for xi, vp, vr in zip(rx, r_pred, r_real):
         ax1.text(xi - 0.18, vp + (1.0 if vp >= 0 else -3.6), f"{vp:+.1f}%", ha="center", fontsize=8.3, fontweight="bold")
         ax1.text(xi + 0.18, vr + (1.0 if vr >= 0 else -3.6), f"{vr:+.1f}%", ha="center", fontsize=8.3, fontweight="bold")

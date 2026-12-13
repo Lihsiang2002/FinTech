@@ -21,7 +21,7 @@
 
 ## 二、組員閱讀導覽（從哪裡開始看）
 
-- [`final_project_report.pdf`](final_project_report.pdf)：**最終完整專案報告**（研究動機、資料工程、多模態消融實驗、Stage 6 三引擎回測、風險混淆矩陣與統計顯著性檢定總覽；LaTeX 原始檔為 [`final_project_report.tex`](final_project_report.tex)）
+- [`Group7_Final_Report.pdf`](Group7_Final_Report.pdf)：**最終繳交版學術研究報告**（原始檔為 [`Group7_Final_Report.tex`](Group7_Final_Report.tex)，專用精修圖由 [`src/20_generate_final_report_figures.py`](src/20_generate_final_report_figures.py) 產出至 `outputs/figures/report/`）；另有前期完整技術報告 [`final_project_report.pdf`](final_project_report.pdf)
 - [`FinTech_Group7_Presentation_PPTMaster.pptx`](FinTech_Group7_Presentation_PPTMaster.pptx)：**期末口頭報告最終簡報**（另有程式自動組裝版 [`FinTech_Group7_Presentation.pptx`](FinTech_Group7_Presentation.pptx)）
 - [`outputs/`](outputs/)：各階段 Markdown 審計報告（如 `stage5_results_report.md`、`stage5_extreme_vol_quant_vs_mm.md`、`stage6_backtest_report.md`、`stage6_stat_significance_report.md`）、完整指標 JSON、兩大冠軍策略逐筆交易與日頻淨值 CSV（`trades_LO_R4_M2_FullRevised.csv`、`daily_equity_LO_R4_M2_FullRevised.csv`、`trades_BN_L1_M2_Embed.csv`、`daily_equity_BN_L1_M2_Embed.csv`）以及全部高解析度圖表（[`outputs/figures/`](outputs/figures/)）
 
@@ -109,8 +109,9 @@ python -m src.12_eval_20d_shortvol_and_plots
 # 5. 極端高波動預警：純量價基準 vs. 多模態對照（產出 oos_predictions_pure_pv_vol.parquet 與對照圖）
 python -m src.18_eval_extreme_vol_quant_vs_mm
 
-# 6. （選跑）產出 Stage 3 個股事件研究個案圖（SBUX / UNH）
+# 6. （選跑）產出 Stage 3 個股事件研究個案圖（QCOM / UNH）與最終報告 5 張精修主圖
 python -m src.19_generate_stage3_stock_case_figure
+python -m src.20_generate_final_report_figures
 ```
 
 #### B. 重跑 Stage 6：三引擎回測、冠軍策略 CSV、統計顯著性檢定與風險混淆矩陣
@@ -148,7 +149,7 @@ pytest tests/test_stage5_modeling.py tests/test_extreme_vol_quant_vs_mm.py tests
 | Stage 4 | [`src/06_build_features.py`](src/06_build_features.py) | 多模態特徵工程與嚴格可交易事後標籤建置 | 是（`02_clean` + `04_features`） |
 | Stage 5 | [`src/07_train_walkforward.py`](src/07_train_walkforward.py) ～ [`src/12_eval_20d_shortvol_and_plots.py`](src/12_eval_20d_shortvol_and_plots.py)、[`src/18_eval_extreme_vol_quant_vs_mm.py`](src/18_eval_extreme_vol_quant_vs_mm.py) | Expanding Walk-Forward 雙任務建模、消融實驗、5d/20d 升級、極端波動純量價 vs. 多模態對照與 TreeSHAP | **否（僅需共享資料包）** |
 | Stage 6 | [`src/13_stage6_backtest.py`](src/13_stage6_backtest.py) ～ [`src/16_stage6_stat_significance.py`](src/16_stage6_stat_significance.py) | 三引擎 Portable Alpha / Long-Only 回測、冠軍策略交易與淨值 CSV 匯出、風險混淆矩陣與統計顯著性檢定 | **否（僅需共享資料包）** |
-| 圖表與簡報 | [`src/19_generate_stage3_stock_case_figure.py`](src/19_generate_stage3_stock_case_figure.py)、[`src/17_build_presentation.py`](src/17_build_presentation.py) | Stage 3 個股事件研究個案圖（SBUX / UNH）與期末報告 PPTX 自動組裝 | **否（僅需共享資料包／圖表）** |
+| 圖表與簡報 | [`src/19_generate_stage3_stock_case_figure.py`](src/19_generate_stage3_stock_case_figure.py)、[`src/20_generate_final_report_figures.py`](src/20_generate_final_report_figures.py)、[`src/17_build_presentation.py`](src/17_build_presentation.py) | Stage 3 個股個案圖（QCOM / UNH）、最終報告 5 張精修主圖（`outputs/figures/report/`）與期末報告 PPTX 自動組裝 | **否（僅需共享資料包／圖表）** |
 
 > 若需從 Stage 0–3 完整重跑資料擷取，請先複製 [`.env.example`](.env.example) 為 `.env`（或 `config.env`）並填入對應金鑰；**`.env` 與 `*.env` 已由 [`.gitignore`](.gitignore) 排除，嚴禁強制上傳至 Git。**
 

@@ -1,4 +1,4 @@
-"""產出 Stage 3 個股盲測雙案例圖（SBUX 2024-07-31 看多命中 vs. UNH 2025-04-17 Post-Cutoff 避雷攔截）。
+"""產出 Stage 3 個股盲測雙案例圖（QCOM 2024-02-01 看多命中 vs. UNH 2025-04-17 Post-Cutoff 避雷攔截）。
 
 嚴格遵守 AGENTS.md：
 1. 所有資料路徑自 src/config.py 統一讀取，零硬編碼。
@@ -110,14 +110,14 @@ def load_event_series(
 
 
 def format_q_label(event_id: str, is_current: bool) -> str:
-    """將 SBUX_2024_Q3 轉為精簡標籤 24Q3（當季加 t=0 標記）。"""
+    """將 QCOM_2024_Q1 轉為精簡標籤 24Q1（當季加 t=0 標記）。"""
     parts = event_id.split("_")
     short = f"{parts[1][-2:]}{parts[2]}"
     return f"{short}\n(t=0)" if is_current else short
 
 
 def plot_stock_cases() -> Path:
-    """繪製左右雙案例（SBUX 看多命中 + UNH 避雷攔截）高解析度期刊圖表。"""
+    """繪製左右雙案例（QCOM 看多命中 + UNH 避雷攔截）高解析度期刊圖表。"""
     ds = pd.read_parquet(MODEL_DATASET_PATH)
     oos = pd.read_parquet(OOS_PREDICTIONS_PATH)
     mkt = pd.read_parquet(RAW_MARKET_OHLCV_PATH)
@@ -136,7 +136,7 @@ def plot_stock_cases() -> Path:
         how="left",
     )
 
-    sbux_win, sbux_q, sbux_ev = load_event_series("SBUX", "SBUX_2024_Q3", ds, mkt, spx)
+    qcom_win, qcom_q, qcom_ev = load_event_series("QCOM", "QCOM_2024_Q1", ds, mkt, spx)
     unh_win, unh_q, unh_ev = load_event_series("UNH", "UNH_2025_Q1", ds, mkt, spx)
 
     plt.rcParams.update(
@@ -163,11 +163,11 @@ def plot_stock_cases() -> Path:
         hspace=0.42,
     )
 
-    # ==================== LEFT TOP: SBUX Event-Study Return Path ====================
+    # ==================== LEFT TOP: QCOM Event-Study Return Path ====================
     ax_lt = fig.add_subplot(gs[0, 0])
-    x = sbux_win["rel_day"].to_numpy()
-    y_stk = sbux_win["stk_cum_pct"].to_numpy()
-    y_spx = sbux_win["spx_cum_pct"].to_numpy()
+    x = qcom_win["rel_day"].to_numpy()
+    y_stk = qcom_win["stk_cum_pct"].to_numpy()
+    y_spx = qcom_win["spx_cum_pct"].to_numpy()
 
     ax_lt.axvspan(-5, 0, color=COLORS["pre_bg"], alpha=0.9, zorder=0)
     ax_lt.axhline(0, color="#CBD5E1", lw=1.0, zorder=1)
@@ -182,13 +182,13 @@ def plot_stock_cases() -> Path:
         alpha=0.14,
         zorder=2,
     )
-    ax_lt.plot(x, y_spx, color=COLORS["gray"], lw=1.9, ls="--", label="S&P 500 (+1.3%)", zorder=3)
-    ax_lt.plot(x, y_stk, color=COLORS["green"], lw=2.8, label="SBUX (+23.0%)", zorder=4)
+    ax_lt.plot(x, y_spx, color=COLORS["gray"], lw=1.9, ls="--", label="S&P 500 (+4.7%)", zorder=3)
+    ax_lt.plot(x, y_stk, color=COLORS["green"], lw=2.8, label="QCOM (+16.2%)", zorder=4)
     ax_lt.scatter([0, 20], [0.0, y_stk[-1]], color=COLORS["green"], s=36, zorder=5)
     ax_lt.scatter([20], [y_spx[-1]], color=COLORS["gray"], s=28, zorder=5)
 
     ax_lt.set_title(
-        "Case A (Bullish Alpha): SBUX (2024-07-31) — Flat SPX, +21.7% Excess",
+        "Case A (Bullish Alpha): QCOM (2024-02-01) — Smooth Drift, +11.5% Excess",
         fontsize=11.0,
         fontweight="bold",
         color=COLORS["green"],
@@ -196,7 +196,7 @@ def plot_stock_cases() -> Path:
     )
     ax_lt.set_ylabel("Cum. Return vs. t=0 (%)", fontsize=9.2, fontweight="bold", color=COLORS["text"])
     ax_lt.set_xlim(-5.2, 23.6)
-    ax_lt.set_ylim(-6.5, 31.5)
+    ax_lt.set_ylim(-5.5, 22.5)
     ax_lt.set_xticks([-5, 0, 5, 10, 15, 20])
     ax_lt.set_xticklabels(["t-5", "t=0", "t+5", "t+10", "t+15", "t+20"], fontsize=8.8)
     ax_lt.tick_params(axis="y", labelsize=8.8)
@@ -205,14 +205,14 @@ def plot_stock_cases() -> Path:
     ax_lt.spines["right"].set_visible(False)
 
     # Endpoint labels
-    ax_lt.text(20.4, y_stk[-1], "+23.0%", color=COLORS["green"], fontsize=9.3, fontweight="bold", va="center")
-    ax_lt.text(20.4, y_spx[-1] - 0.3, "+1.3%", color=COLORS["gray"], fontsize=8.8, fontweight="bold", va="center")
+    ax_lt.text(20.4, y_stk[-1], "+16.2%", color=COLORS["green"], fontsize=9.3, fontweight="bold", va="center")
+    ax_lt.text(20.4, y_spx[-1] - 0.2, "+4.7%", color=COLORS["gray"], fontsize=8.8, fontweight="bold", va="center")
 
     # Shaded excess badge
     ax_lt.text(
-        13.8,
-        11.2,
-        "Excess Return\n+21.7%",
+        14.2,
+        6.2,
+        "Excess Return\n+11.5%",
         color=COLORS["green"],
         fontsize=9.2,
         fontweight="bold",
@@ -224,10 +224,10 @@ def plot_stock_cases() -> Path:
 
     # t=0 Signal callout
     ax_lt.annotate(
-        "t=0 Signal (No Leakage)\nLLM Opt +23.0 QoQ | Drift P95\nM0 P71 -> M2 P88 (Buy)",
+        "t=0 Signal (No Leakage)\nLLM Opt 68.5 (+11.5 vs 4Q Avg, P98)\nM0 P76 -> M2 P92 (Buy)",
         xy=(0, 0),
-        xytext=(-4.6, 17.5),
-        fontsize=8.0,
+        xytext=(-4.6, 12.8),
+        fontsize=7.9,
         color=COLORS["navy"],
         fontweight="bold",
         bbox=dict(boxstyle="round,pad=0.35", facecolor="#F1FAF5", edgecolor=COLORS["teal"], lw=1.0),
@@ -236,24 +236,24 @@ def plot_stock_cases() -> Path:
     )
     ax_lt.legend(loc="lower right", frameon=True, facecolor="#FFFFFF", edgecolor=COLORS["grid"], fontsize=8.3)
 
-    # ==================== LEFT BOTTOM: SBUX 5-Quarter Semantic History ====================
+    # ==================== LEFT BOTTOM: QCOM 5-Quarter Semantic History ====================
     ax_lb = fig.add_subplot(gs[1, 0])
-    qx = np.arange(len(sbux_q))
-    q_labels = [format_q_label(eid, i == len(sbux_q) - 1) for i, eid in enumerate(sbux_q["event_id"])]
-    bar_colors = [COLORS["bar_muted"]] * (len(sbux_q) - 1) + [COLORS["green"]]
-    bar_colors[-2] = "#94A3B8"  # Q-1 trough slightly darker muted gray
+    qx = np.arange(len(qcom_q))
+    q_labels = [format_q_label(eid, i == len(qcom_q) - 1) for i, eid in enumerate(qcom_q["event_id"])]
+    bar_colors = [COLORS["bar_muted"]] * (len(qcom_q) - 1) + [COLORS["green"]]
+    bar_colors[1] = "#94A3B8"  # 23Q2 trough slightly darker muted gray
 
-    bars = ax_lb.bar(qx, sbux_q["optimism_score"], width=0.46, color=bar_colors, edgecolor="#FFFFFF", lw=0.6, zorder=2)
+    bars = ax_lb.bar(qx, qcom_q["optimism_score"], width=0.46, color=bar_colors, edgecolor="#FFFFFF", lw=0.6, zorder=2)
     for i, b in enumerate(bars):
-        val = float(sbux_q["optimism_score"].iloc[i])
-        if i == len(sbux_q) - 1:
+        val = float(qcom_q["optimism_score"].iloc[i])
+        if i == len(qcom_q) - 1:
             ax_lb.text(
                 b.get_x() + b.get_width() / 2,
                 val - 12.0,
-                f"{val:.0f}",
+                f"{val:.1f}",
                 ha="center",
                 va="top",
-                fontsize=8.6,
+                fontsize=8.3,
                 fontweight="bold",
                 color="#FFFFFF",
                 zorder=5,
@@ -266,11 +266,11 @@ def plot_stock_cases() -> Path:
                 ha="center",
                 va="bottom",
                 fontsize=8.2,
-                fontweight="bold" if i == len(sbux_q) - 2 else "normal",
+                fontweight="bold" if i == 1 else "normal",
                 color=COLORS["subtext"],
             )
 
-    ax_lb.set_ylim(0, 96)
+    ax_lb.set_ylim(0, 106)
     ax_lb.set_yticks([0, 40, 80])
     ax_lb.set_ylabel("LLM Opt.", fontsize=8.5, fontweight="bold", color=COLORS["navy"])
     ax_lb.set_xticks(qx)
@@ -282,7 +282,7 @@ def plot_stock_cases() -> Path:
     ax_lb2 = ax_lb.twinx()
     ax_lb2.plot(
         qx,
-        sbux_q["qoq_full_drift"],
+        qcom_q["qoq_full_drift"],
         color=COLORS["teal"],
         lw=2.1,
         marker="o",
@@ -290,23 +290,23 @@ def plot_stock_cases() -> Path:
         label="QoQ Embed Drift",
         zorder=4,
     )
-    ax_lb2.set_ylim(0.0, 0.165)
-    ax_lb2.set_yticks([0.04, 0.08, 0.12])
+    ax_lb2.set_ylim(0.0, 0.078)
+    ax_lb2.set_yticks([0.02, 0.04, 0.06])
     ax_lb2.set_ylabel("Embed Drift", fontsize=8.3, fontweight="bold", color=COLORS["teal"])
     ax_lb2.tick_params(axis="y", labelsize=8.0, colors=COLORS["teal"])
     ax_lb2.spines["top"].set_visible(False)
 
     ax_lb.set_title(
-        "5-Quarter Semantic Spike: Opt Rebound (+23) & Drift Peak (0.114, P95)",
-        fontsize=8.8,
+        "5-Quarter Semantic Shift: Opt +11.5 vs 4Q Avg (P98) & Stable Drift (0.024)",
+        fontsize=8.6,
         fontweight="bold",
         color=COLORS["navy"],
         pad=5,
     )
     ax_lb2.annotate(
-        "P95 Peak (0.114)",
-        xy=(4, float(sbux_q["qoq_full_drift"].iloc[-1])),
-        xytext=(2.35, 0.136),
+        "Stable Drift (0.024)",
+        xy=(4, float(qcom_q["qoq_full_drift"].iloc[-1])),
+        xytext=(2.55, 0.067),
         fontsize=7.9,
         fontweight="bold",
         color=COLORS["teal"],
